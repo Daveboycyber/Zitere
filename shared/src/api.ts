@@ -48,7 +48,15 @@ export type VerifyOtpResponse = ApiResult<{
 
 /* ---------- GET /api/me (signed in) ---------- */
 
-export type MeResponse = ApiResult<{ user: User; history: Tx[]; asset: FiberAsset }>;
+export type MeResponse = ApiResult<{
+  user: User;
+  history: Tx[];
+  asset: FiberAsset;
+  /** Naira per 1 USD used for add-money / cash-out conversion. */
+  ngnPerUsd: number;
+  /** True while the rate is fixed for the demo (not a live market feed). */
+  rateIsDemo: boolean;
+}>;
 
 /** The testnet asset Zitere uses as "dollars" on Fiber. 1 unit = $1 in this demo. */
 export interface FiberAsset {
@@ -62,7 +70,13 @@ export interface AddMoneyRequest {
   amountNGN: number;
 }
 
-export type AddMoneyResponse = ApiResult<{ balanceUSD: number; addedUSD: number }>;
+export type AddMoneyResponse = ApiResult<{
+  balanceUSD: number;
+  addedUSD: number;
+  amountNGN: number;
+  ngnPerUsd: number;
+  rateIsDemo: boolean;
+}>;
 
 /* ---------- POST /api/cash-out ---------- */
 
@@ -74,6 +88,8 @@ export type CashOutResponse = ApiResult<{
   balanceUSD: number;
   removedUSD: number;
   amountNGN: number;
+  ngnPerUsd: number;
+  rateIsDemo: boolean;
 }>;
 
 /* ---------- POST /api/receive (signed in) ---------- */
