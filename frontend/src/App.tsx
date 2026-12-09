@@ -52,8 +52,8 @@ export default function App() {
     setFiberId(data.user.fiberId ?? '')
     setHistory(data.history)
     setAsset(data.asset)
-    setNgnPerUsd(data.ngnPerUsd)
-    setRateIsDemo(data.rateIsDemo)
+    setNgnPerUsd(data.ngnPerUsd ?? 1600)
+    setRateIsDemo(data.rateIsDemo ?? true)
     return true
   }, [])
 
