@@ -1,17 +1,19 @@
 # Zitere – Technical Overview
 
 ## Current status
-Working local demo with the full user flow.
+Working local demo with the full user flow, plus a live Fiber Network node on testnet (Fly.io) that the backend reaches over authenticated JSON-RPC. Real Fiber channels and payments are tested; the app's money screens are not yet wired to Fiber.
 
 ## Architecture
-- **Frontend**: Single `public/index.html` (mobile-first card UI)
-- **Backend**: `server.js` (Express)
-- **Data**: `data.json` (stores users, balances, Fiber IDs)
+- **Frontend**: `frontend/` – React + Vite + Tailwind + TypeScript (mobile-first card UI)
+- **Backend**: `backend/` – Express + TypeScript (`src/routes.ts` has every endpoint)
+- **Shared types**: `shared/` – request/response interfaces for every endpoint, used by both sides
+- **Fiber node**: `fiber-node/` – `fnn` v0.10.1 on Fly.io (testnet); backend client in `backend/src/fiber/`, `GET /api/fiber/status`
+- **Data**: `backend/data.json` (stores users, balances, Fiber IDs)
 - **No database** yet
 
 ## User flow (as implemented)
 1. User enters phone number
-2. Backend accepts any 4+ digit OTP (real SMS skipped for now)
+2. Backend sends a 6-digit code by SMS via Message Central VerifyNow (5 min expiry, 5 attempts, 60s resend cooldown); without Message Central keys the code is printed in the backend terminal
 3. User is created in `data.json` if new
 4. Fiber identity (`ztr_xxxxx`) is generated and stored
 5. Wallet screen shows balance + Fiber ID
@@ -21,14 +23,13 @@ Working local demo with the full user flow.
 ## What is real vs mocked
 | Feature              | Status     | Notes |
 |----------------------|------------|-------|
-| Phone + OTP UI       | Real       | Any code works |
+| Phone + OTP          | Real       | Message Central SMS once `backend/.env.local` is set; console fallback otherwise |
 | Balance persistence  | Real       | Saved in data.json |
-| Fiber identity       | Demo       | Generated locally |
+| Fiber node           | Real (testnet) | Live on Fly.io; status via `/api/fiber/status` |
+| Fiber identity       | Demo       | Per-user `ztr_` ID generated locally |
 | OPay payment         | Mocked     | Simulated delay + success |
-| Fiber channels       | Not yet    | Identity only |
-| Cash out             | Mocked     | Local balance only |
+| Fiber channels       | Real (testnet) | CKB + cWBTC channels with public node `bottle`; test payments succeeded. Not yet used by the app screens |
+| Cash out             | Mocked     | Balance saved via `/api/cash-out`; no real bank payout |
 
 ## How to run
-```bash
-npm install
-node server.js
+See README.md.

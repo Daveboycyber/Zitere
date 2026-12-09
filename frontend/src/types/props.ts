@@ -1,0 +1,76 @@
+import type { ButtonHTMLAttributes, InputHTMLAttributes } from 'react'
+import type { FiberAsset, FiberInvoice, Tx, User } from '@zitere/shared'
+import type { OtpSession, SetStatus } from './app'
+
+/* ---------- ui ---------- */
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary'
+}
+
+export type InputProps = InputHTMLAttributes<HTMLInputElement>
+
+/* ---------- screens ---------- */
+
+export interface PhoneScreenProps {
+  onSent: (session: OtpSession) => void
+  setStatus: SetStatus
+}
+
+export interface OtpScreenProps {
+  session: OtpSession
+  onResent: (session: OtpSession) => void
+  onChangeNumber: () => void
+  onVerified: (user: User) => void
+  setStatus: SetStatus
+}
+
+export interface WalletScreenProps {
+  balanceUSD: number
+  fiberId: string
+  history: Tx[]
+  asset: FiberAsset | null
+  onAddMoney: () => void
+  onCashOut: () => void
+  onReceive: () => void
+  onSend: () => void
+  onSignOut: () => void
+  setStatus: SetStatus
+}
+
+export interface AddMoneyScreenProps {
+  onDone: (balanceUSD: number) => void
+  onBack: () => void
+  setStatus: SetStatus
+}
+
+export interface CashOutScreenProps {
+  balanceUSD: number
+  onDone: (balanceUSD: number) => void
+  onBack: () => void
+  setStatus: SetStatus
+}
+
+export interface ReceiveScreenProps {
+  fiberId: string
+  /** Called when the invoice is paid, to reload balance and history. */
+  onPaid: () => void
+  onBack: () => void
+  setStatus: SetStatus
+}
+
+export interface SendScreenProps {
+  balanceUSD: number
+  onDone: (balanceUSD: number) => void
+  onBack: () => void
+  setStatus: SetStatus
+}
+
+export interface InvoiceBoxProps {
+  invoice: FiberInvoice
+  onPaid?: () => void
+}
+
+export interface PayPageProps {
+  fiberId: string
+}
