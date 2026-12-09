@@ -1,0 +1,33 @@
+# Fiber testnet node for Zitere. Deploy from this folder: fly deploy
+app = "zitere-fiber-testnet"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  RUST_LOG = "info"
+
+# Node database and encrypted key. Losing this volume loses the node's funds.
+[mounts]
+  source = "fiber_data"
+  destination = "/fiber"
+
+# JSON-RPC over HTTPS: https://zitere-fiber-testnet.fly.dev
+[http_service]
+  internal_port = 8227
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+# Fiber peer-to-peer port, so other Fiber nodes can connect to us.
+[[services]]
+  protocol = "tcp"
+  internal_port = 8228
+  [[services.ports]]
+    port = 8228
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

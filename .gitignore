@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+
+# Demo storage (contains phone numbers)
+backend/data.json

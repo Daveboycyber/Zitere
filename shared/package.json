@@ -1,0 +1,13 @@
+{
+  "name": "@zitere/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Types shared by the Zitere frontend and backend (API contract)",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  }
+}
