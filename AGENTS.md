@@ -15,7 +15,7 @@ Product Hackathon (deadline **18 Dec 2026, 23:59 UTC**).
 | Path | What |
 |---|---|
 | `frontend/` | React 19 + Vite + Tailwind 4 + TypeScript. One component per screen in `src/components/`; `src/api.ts` is the only place that calls the backend |
-| `backend/` | Express 5 + TypeScript. `src/routes.ts` (all `/api` endpoints), `src/auth.ts` (sessions), `src/store.ts` (JSON storage), `src/otp/` (SMS), `src/fiber/` (Fiber RPC client, invoices, payments) |
+| `backend/` | Express 5 + TypeScript. `src/routes.ts` (all `/api` endpoints), `src/auth.ts` (sessions), `src/store.ts` (SQLite), `src/otp/` (SMS), `src/fiber/` (Fiber RPC client, invoices, payments) |
 | `shared/` | `@zitere/shared`: request/response types for every endpoint. Change the contract here first; both sides type-check against it |
 | `fiber-node/` | Docker + Fly.io config for Zitere's Fiber nodes (`fly.toml` main node, `fly.merchant.toml` demo payer). See its README |
 | `docs/` | Status report PDF, brand assets (`docs/brand/`) |
@@ -42,7 +42,7 @@ so restart the backend after editing it.
 | `MESSAGE_CENTRAL_CUSTOMER_ID`, `MESSAGE_CENTRAL_PASSWORD` | Real SMS codes. Empty = codes print in the backend log (use this for tests) |
 | `FIBER_RPC_URL`, `FIBER_RPC_TOKEN` | Zitere's Fiber node RPC (`https://zitere-fiber-testnet.fly.dev`) and its Biscuit token |
 | `FIBER_STABLECOIN` | Whitelisted asset treated as dollars (`RUSD`, or `cWBTC` on testnet while RUSD is unavailable) |
-| `DATA_FILE` | Storage file (default `backend/data.json`). Point tests at a scratch file |
+| `DATA_FILE` | SQLite file (default `backend/data.sqlite`). A path ending in `.json` is stored as `.sqlite` and the JSON is imported once if present. Point tests at a scratch file |
 
 ## Rules
 
@@ -72,7 +72,7 @@ so restart the backend after editing it.
 
 ```bash
 cd backend
-PORT=3005 DATA_FILE=/tmp/zitere-test.json MESSAGE_CENTRAL_CUSTOMER_ID= npx tsx src/server.ts
+PORT=3005 DATA_FILE=/tmp/zitere-test.sqlite MESSAGE_CENTRAL_CUSTOMER_ID= npx tsx src/server.ts
 # POST /api/send-otp {"phone":"08030000001"} → code appears in the log
 # POST /api/verify-otp → {token}; then send "Authorization: Bearer <token>"
 ```

@@ -13,7 +13,15 @@ for (const file of ['.env.local', '.env']) {
 }
 
 export const PORT = Number(process.env.PORT) || 3000;
-export const DATA_FILE = process.env.DATA_FILE || path.resolve(here, '../data.json');
+const requestedDataFile = process.env.DATA_FILE || path.resolve(here, '../data.sqlite');
+/** SQLite file. A `.json` DATA_FILE (old default) is stored beside it as `.sqlite`. */
+export const DATA_FILE = requestedDataFile.endsWith('.json')
+  ? requestedDataFile.slice(0, -'.json'.length) + '.sqlite'
+  : requestedDataFile;
+/** Previous JSON store, imported once into SQLite when the database is empty. */
+export const LEGACY_JSON = requestedDataFile.endsWith('.json')
+  ? requestedDataFile
+  : requestedDataFile.replace(/\.sqlite$/, '.json');
 export const FRONTEND_DIST = path.resolve(here, '../../frontend/dist');
 
 // Fixed demo rate until a live NGN/USD feed is wired in.

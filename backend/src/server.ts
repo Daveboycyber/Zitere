@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
-import { FRONTEND_DIST, PORT, fiberEnabled } from './config.js';
+import { DATA_FILE, FRONTEND_DIST, PORT, fiberEnabled } from './config.js';
 import { checkFiberConnection } from './fiber/index.js';
 import { startInvoiceWatcher } from './fiber/payments.js';
 import { otpProvider } from './otp/index.js';
@@ -24,6 +24,7 @@ if (fs.existsSync(FRONTEND_DIST)) {
 
 app.listen(PORT, () => {
   console.log(`Zitere API running at http://localhost:${PORT}`);
+  console.log(`Storage: ${DATA_FILE}`);
   if (otpProvider instanceof MessageCentralOtpProvider) {
     console.log('OTP: sending real SMS via Message Central');
     void otpProvider.checkConnection();

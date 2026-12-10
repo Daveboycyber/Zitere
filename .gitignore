@@ -6,3 +6,5 @@ dist/
 
 # Demo storage (contains phone numbers)
 backend/data.json
+backend/data.sqlite
+backend/data.sqlite-*

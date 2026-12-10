@@ -8,13 +8,12 @@ Working local demo with the full user flow, plus a live Fiber Network node on te
 - **Backend**: `backend/` – Express + TypeScript (`src/routes.ts` has every endpoint)
 - **Shared types**: `shared/` – request/response interfaces for every endpoint, used by both sides
 - **Fiber node**: `fiber-node/` – `fnn` v0.10.1 on Fly.io (testnet); backend client in `backend/src/fiber/`, `GET /api/fiber/status`
-- **Data**: `backend/data.json` (stores users, balances, Fiber IDs)
-- **No database** yet
+- **Data**: `backend/data.sqlite` (SQLite: users, sessions, invoices, history). A leftover `data.json` is imported once.
 
 ## User flow (as implemented)
 1. User enters phone number
 2. Backend sends a 6-digit code by SMS via Message Central VerifyNow (5 min expiry, 5 attempts, 60s resend cooldown); without Message Central keys the code is printed in the backend terminal
-3. User is created in `data.json` if new
+3. User is created in SQLite if new
 4. Fiber identity (`ztr_xxxxx`) is generated and stored
 5. Wallet screen shows balance + Fiber ID
 6. Add money → mock OPay flow → balance increases
@@ -24,7 +23,7 @@ Working local demo with the full user flow, plus a live Fiber Network node on te
 | Feature              | Status     | Notes |
 |----------------------|------------|-------|
 | Phone + OTP          | Real       | Message Central SMS once `backend/.env.local` is set; console fallback otherwise |
-| Balance persistence  | Real       | Saved in data.json |
+| Balance persistence  | Real       | Saved in SQLite (`data.sqlite`) |
 | Fiber node           | Real (testnet) | Live on Fly.io; status via `/api/fiber/status` |
 | Fiber identity       | Demo       | Per-user `ztr_` ID generated locally |
 | OPay payment         | Mocked     | Simulated delay + success |

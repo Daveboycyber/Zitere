@@ -19,7 +19,7 @@ export interface StoredInvoice {
   txId?: string;
 }
 
-/** Shape of backend/data.json. */
+/** In-memory snapshot of the SQLite store. */
 export interface Data {
   users: Record<string, User>;
   sessions: Record<string, Session>;
