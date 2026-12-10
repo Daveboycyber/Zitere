@@ -158,7 +158,7 @@ api.post('/add-money', requireAuth, (req: ApiRequest<'/api/add-money'>, res: Aut
 
   const amount = Math.round(Number(amountNGN));
   if (!Number.isFinite(amount) || amount < 100) {
-    res.json({ success: false, message: 'Enter at least \u20a6100' });
+    res.json({ success: false, message: 'Enter at least NGN 100' });
     return;
   }
 
@@ -181,7 +181,7 @@ api.post('/add-money', requireAuth, (req: ApiRequest<'/api/add-money'>, res: Aut
     amountUSD: addedUSD,
     status: 'success',
     counterparty: 'OPay',
-    note: `\u20a6${amount.toLocaleString('en-NG')} at \u20a6${NGN_PER_USD.toLocaleString('en-NG')}/$ (demo rate, simulated OPay)`,
+    note: `NGN ${amount.toLocaleString('en-NG')} at NGN ${NGN_PER_USD.toLocaleString('en-NG')}/$ (demo rate, simulated OPay)`,
   });
   writeData(data);
 
@@ -224,7 +224,7 @@ api.post('/cash-out', requireAuth, (req: ApiRequest<'/api/cash-out'>, res: Authe
     amountUSD: amount,
     status: 'success',
     counterparty: 'Bank / OPay',
-    note: `\u20a6${amountNGN.toLocaleString('en-NG')} at \u20a6${NGN_PER_USD.toLocaleString('en-NG')}/$ (demo rate, simulated payout)`,
+    note: `NGN ${amountNGN.toLocaleString('en-NG')} at NGN ${NGN_PER_USD.toLocaleString('en-NG')}/$ (demo rate, simulated payout)`,
   });
   writeData(data);
 
