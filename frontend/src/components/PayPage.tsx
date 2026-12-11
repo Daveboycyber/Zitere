@@ -4,13 +4,25 @@ import InvoiceBox from './InvoiceBox'
 import { Button, Input } from './ui'
 import type { FiberAsset, FiberInvoice, PayPageProps } from '../types'
 
+function requestedAmount() {
+  const raw = Number(new URLSearchParams(window.location.search).get('amount'))
+  if (!Number.isFinite(raw) || raw <= 0) return ''
+  return (Math.round(raw * 100) / 100).toFixed(2)
+}
+
+function requestedNote() {
+  return (new URLSearchParams(window.location.search).get('note') ?? '').trim().slice(0, 80)
+}
+
 /** Public page at /pay/<ztr_ID>: anyone can pay a Zitere user over Fiber Network. */
 export default function PayPage({ fiberId }: PayPageProps) {
   const [asset, setAsset] = useState<FiberAsset | null>(null)
   const [error, setError] = useState('')
-  const [amount, setAmount] = useState('')
+  const [amount, setAmount] = useState(requestedAmount)
+  const [note] = useState(requestedNote)
   const [busy, setBusy] = useState(false)
   const [invoice, setInvoice] = useState<FiberInvoice | null>(null)
+  const asked = requestedAmount()
 
   useEffect(() => {
     payProfile(fiberId)
@@ -25,7 +37,7 @@ export default function PayPage({ fiberId }: PayPageProps) {
     setBusy(true)
     setError('')
     try {
-      const r = await payInvoice(fiberId, value)
+      const r = await payInvoice(fiberId, Math.round(value * 100) / 100)
       if (r.success) setInvoice(r.invoice)
       else setError(r.message)
     } catch {
@@ -37,11 +49,19 @@ export default function PayPage({ fiberId }: PayPageProps) {
 
   return (
     <div>
-      <p className="text-sm text-gray-500">Pay a Zitere user</p>
-      <p className="my-2 font-mono text-xl font-semibold">{fiberId}</p>
+      <p className="text-sm text-slate-500">{asked ? 'Payment request' : 'Pay a Zitere user'}</p>
+      <p className="my-2 font-mono text-xl font-semibold text-slate-900">{fiberId}</p>
+      {asked && !invoice && (
+        <div className="mb-3 rounded-2xl bg-slate-900 px-4 py-3 text-white">
+          <p className="text-xs text-slate-400">Requested</p>
+          <p className="text-2xl font-semibold tabular-nums">${asked}</p>
+          {note ? <p className="mt-1 text-sm text-slate-300">{note}</p> : null}
+        </div>
+      )}
       {asset && (
-        <p className="text-sm text-gray-600">
-          Paid over Fiber Network ({asset.network}, settles as {asset.name}). The money lands in their Zitere dollar balance.
+        <p className="text-sm text-slate-600">
+          Paid over Fiber Network ({asset.network}, settles as {asset.name}). The money lands in their Zitere dollar
+          balance.
         </p>
       )}
       {asset && !invoice && (
@@ -55,7 +75,9 @@ export default function PayPage({ fiberId }: PayPageProps) {
             onChange={(e) => setAmount(e.target.value)}
             autoFocus
           />
-          <Button type="submit" disabled={busy}>Get Fiber invoice</Button>
+          <Button type="submit" disabled={busy}>
+            {busy ? 'Creating invoice…' : 'Get Fiber invoice'}
+          </Button>
         </form>
       )}
       {invoice && <InvoiceBox invoice={invoice} />}

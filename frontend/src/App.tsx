@@ -170,6 +170,8 @@ export default function App() {
       {screen === 'receive' && (
         <ReceiveScreen
           fiberId={fiberId}
+          ngnPerUsd={ngnPerUsd}
+          rateIsDemo={rateIsDemo}
           setStatus={setStatus}
           onPaid={() => void refresh()}
           onBack={backToWallet}

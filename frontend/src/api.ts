@@ -96,7 +96,13 @@ export async function payInvoice(fiberId: string, amountUSD: number): Promise<Pa
   return res.json() as Promise<PayInvoiceResponse>
 }
 
-/** Link anyone can open to pay a ztr_ identity. */
-export const payLink = (fiberId: string) => `${window.location.origin}${BASE}pay/${fiberId}`
+/** Link anyone can open to pay a ztr_ identity. Optional amount and note make it a request. */
+export function payLink(fiberId: string, request?: { amountUSD?: number; note?: string }) {
+  const url = new URL(`pay/${encodeURIComponent(fiberId)}`, window.location.origin + BASE)
+  if (request?.amountUSD && request.amountUSD > 0) url.searchParams.set('amount', request.amountUSD.toFixed(2))
+  const note = request?.note?.trim().slice(0, 80)
+  if (note) url.searchParams.set('note', note)
+  return url.toString()
+}
 
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))

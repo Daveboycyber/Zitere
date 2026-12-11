@@ -61,6 +61,8 @@ export interface CashOutScreenProps {
 
 export interface ReceiveScreenProps {
   fiberId: string
+  ngnPerUsd: number
+  rateIsDemo: boolean
   /** Called when the invoice is paid, to reload balance and history. */
   onPaid: () => void
   onBack: () => void
