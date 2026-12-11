@@ -121,6 +121,7 @@ biscuit generate --private-key-file biscuit-private.key token.datalog
 | `fiber-testnet-public-bottle` | cWBTC | 20 cWBTC | `0x3d76e774…24003a6a` | [`0xb65ead71…5fe2bdc503`](https://explorer.nervos.org/aggron/transaction/0xb65ead714a47ecde0810514a04cfa4fd4ee2a6c7ce8bdd3de874055fe2bdc503) |
 
 | `zitere-merchant-testnet` (our demo payer) | cWBTC | opened by merchant: 20 cWBTC | `0x48a48876…b94c157f` | outpoint `0x1e732ead…54f1608c` |
+| `zitere-merchant-testnet` (test-dollar faucet, 11 Dec) | cWBTC | opened by merchant: 70 cWBTC | — | [`0xe9fdb7b0…7834dd81`](https://explorer.nervos.org/aggron/transaction/0xe9fdb7b0a265ff4293744b48785d925afceb6fdea66b1933518a97a97834dd81) |
 
 Bottle: pubkey `02b6d4e3ab86a2ca2fad6fae0ecb2e1e559e0b911939872a90abdda6d20302be71`,
 address `/dns4/bottle.fiber.channel/tcp/8119/p2p/QmXen3eUHhywmutEzydCsW4hXBoeVmdET2FJvMX69XJ1Eo`.

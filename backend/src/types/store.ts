@@ -17,6 +17,8 @@ export interface StoredInvoice {
   status: 'open' | 'paid' | 'expired';
   /** History entry created when it is paid. */
   txId?: string;
+  /** Who paid, shown in history when it is paid (default "Fiber Network"). */
+  label?: string;
 }
 
 /** In-memory snapshot of the SQLite store (users, sessions, invoices, history). */

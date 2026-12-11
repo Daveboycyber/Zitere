@@ -51,7 +51,8 @@ db.exec(`
     created_at TEXT NOT NULL,
     expires_at TEXT NOT NULL,
     status TEXT NOT NULL,
-    tx_id TEXT
+    tx_id TEXT,
+    label TEXT
   );
   CREATE TABLE IF NOT EXISTS history (
     id TEXT PRIMARY KEY,
@@ -69,13 +70,17 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS history_phone_seq ON history(phone, seq DESC);
 `);
 
+// Databases created before invoices had a label column.
+const invoiceColumns = db.prepare('PRAGMA table_info(invoices)').all() as unknown as { name: string }[];
+if (!invoiceColumns.some((c) => c.name === 'label')) db.exec('ALTER TABLE invoices ADD COLUMN label TEXT');
+
 const insertUser = db.prepare(
   'INSERT INTO users (phone, balance_cents, created_at, fiber_id) VALUES (?, ?, ?, ?)',
 );
 const insertSession = db.prepare('INSERT INTO sessions (token_hash, phone, expires_at) VALUES (?, ?, ?)');
 const insertInvoice = db.prepare(
-  `INSERT INTO invoices (payment_hash, phone, fiber_id, amount_cents, invoice, created_at, expires_at, status, tx_id)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  `INSERT INTO invoices (payment_hash, phone, fiber_id, amount_cents, invoice, created_at, expires_at, status, tx_id, label)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 const insertTx = db.prepare(
   `INSERT INTO history (id, phone, seq, type, amount_cents, status, created_at, counterparty, payment_hash, on_fiber, note)
@@ -127,6 +132,7 @@ interface InvoiceRow {
   expires_at: string;
   status: StoredInvoice['status'];
   tx_id: string | null;
+  label: string | null;
 }
 interface HistoryRow {
   id: string;
@@ -168,7 +174,7 @@ export function readData(): Data {
 
   const invoices: Data['invoices'] = {};
   for (const row of rows<InvoiceRow>(
-    'SELECT payment_hash, phone, fiber_id, amount_cents, invoice, created_at, expires_at, status, tx_id FROM invoices',
+    'SELECT payment_hash, phone, fiber_id, amount_cents, invoice, created_at, expires_at, status, tx_id, label FROM invoices',
   )) {
     invoices[row.payment_hash] = {
       phone: row.phone,
@@ -179,6 +185,7 @@ export function readData(): Data {
       expiresAt: row.expires_at,
       status: row.status,
       ...(row.tx_id ? { txId: row.tx_id } : {}),
+      ...(row.label ? { label: row.label } : {}),
     };
   }
 
@@ -233,6 +240,7 @@ export function writeData(data: Data): void {
         inv.expiresAt,
         inv.status,
         str(inv.txId),
+        str(inv.label),
       );
     }
     for (const [phone, txs] of Object.entries(data.history)) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { FiberAsset, MeResponse, OtpSession, Screen, Tx } from './types'
-import { getToken, logout, me } from './api'
+import type { FaucetInfo, FiberAsset, MeResponse, OtpSession, Screen, Tx } from './types'
+import { BASE, claimFaucet, getToken, logout, me } from './api'
 import PhoneScreen from './components/PhoneScreen'
 import OtpScreen from './components/OtpScreen'
 import WalletScreen from './components/WalletScreen'
@@ -10,15 +10,17 @@ import ReceiveScreen from './components/ReceiveScreen'
 import SendScreen from './components/SendScreen'
 import PayPage from './components/PayPage'
 
-/** /pay/<ztr_ID> is the public page for paying a Zitere user. */
-const payMatch = /^\/pay\/(ztr_[a-z0-9-]+)\/?$/i.exec(window.location.pathname)
+/** <base>pay/<ztr_ID> is the public page for paying a Zitere user. */
+const payMatch = /^pay\/(ztr_[a-z0-9-]+)\/?$/i.exec(
+  window.location.pathname.startsWith(BASE) ? window.location.pathname.slice(BASE.length) : '',
+)
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 p-5 font-sans">
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-[0_4px_20px_rgba(0,0,0,0.08)]">
         <div className="mb-2 flex items-center gap-2">
-          <img src="/favicon.svg" alt="" className="h-8 w-8" />
+          <img src={`${BASE}favicon.svg`} alt="" className="h-8 w-8" />
           <h1 className="text-2xl font-semibold">Zitere</h1>
         </div>
         {children}
@@ -36,6 +38,8 @@ export default function App() {
   const [asset, setAsset] = useState<FiberAsset | null>(null)
   const [ngnPerUsd, setNgnPerUsd] = useState(1600)
   const [rateIsDemo, setRateIsDemo] = useState(true)
+  const [faucet, setFaucet] = useState<FaucetInfo | null>(null)
+  const [claiming, setClaiming] = useState(false)
   const [status, setStatus] = useState('')
 
   function go(next: Screen) {
@@ -54,6 +58,7 @@ export default function App() {
     setAsset(data.asset)
     setNgnPerUsd(data.ngnPerUsd ?? 1600)
     setRateIsDemo(data.rateIsDemo ?? true)
+    setFaucet(data.faucet ?? null)
     return true
   }, [])
 
@@ -69,6 +74,26 @@ export default function App() {
         if (apply(data)) setScreen('wallet')
       })
   }, [apply])
+
+  async function getTestDollars() {
+    setClaiming(true)
+    setStatus('Sending test dollars over Fiber Network…')
+    try {
+      const data = await claimFaucet()
+      if (data.success) {
+        setBalanceUSD(data.balanceUSD)
+        setFaucet(data.faucet)
+        setStatus(`+$${data.amountUSD.toFixed(2)} received over Fiber Network`)
+        void refresh()
+      } else {
+        setStatus(data.message)
+      }
+    } catch {
+      setStatus('Could not reach server')
+    } finally {
+      setClaiming(false)
+    }
+  }
 
   function backToWallet() {
     void refresh()
@@ -109,6 +134,9 @@ export default function App() {
           fiberId={fiberId}
           history={history}
           asset={asset}
+          faucet={faucet}
+          claiming={claiming}
+          onGetTestDollars={getTestDollars}
           setStatus={setStatus}
           onAddMoney={() => go('add-money')}
           onCashOut={() => go('cash-out')}

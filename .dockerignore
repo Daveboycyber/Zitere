@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.env*
+!backend/.env.example
+backend/*.sqlite*
+backend/data.json
+fiber-node
+docs
+.git

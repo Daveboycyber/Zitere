@@ -39,6 +39,7 @@ OPay (naira) ──▶ Zitere ──▶ dollar stablecoin on Fiber ──▶ sen
 | Fiber identity per user | ✅ Real (testnet) | Each `ztr_` ID gets real Fiber invoices from Zitere's node; when Fiber reports one paid, that user is credited. Tested 9 Dec: another Fiber node paid a `ztr_` invoice and the balance went up. Next: the user's own Fiber node key via fiber-js |
 | Send / receive in the app | ✅ Real (testnet) | Receive: invoice + pay link + QR for your `ztr_` ID. Send: pay any Fiber invoice from Zitere's node (refunded if it fails) or another `ztr_` ID instantly inside Zitere. Payments settle in ~1–2 s, fee 0 |
 | Dollar stablecoin | ⚠️ Testnet | Public RUSD faucet is broken ([fiber#1826](https://github.com/nervosnetwork/fiber/issues/1826)); channels use testnet tokens until RUSD is sourced |
+| Test dollars (faucet) | ✅ Real (testnet) | "Get test dollars" in the wallet: a second Fiber node (`zitere-merchant-testnet`) pays a real Fiber invoice to the user's `ztr_` ID, $1 per claim, $3 per user. Not real money |
 | Add money via OPay | 🟡 Simulated | Fixed rate ₦1,600 = $1; OPay merchant integration planned |
 | Cash out to naira | 🟡 Simulated | Balance updates; no real bank payout yet |
 | Balances / users | ✅ SQLite | Local `backend/data.sqlite` (a leftover `data.json` is imported once). Not a hosted database |
@@ -64,6 +65,15 @@ shared/            API request/response types used by both sides
 fiber-node/        Zitere's Fiber node (Docker + Fly.io config): see fiber-node/README.md
 docs/              status report, brand assets
 ```
+
+## Live demo (testnet)
+
+- **App:** https://mztacee.github.io/Zitere/ (GitHub Pages, built from `main` by `.github/workflows/pages.yml`)
+- **API:** https://zitere-api.fly.dev (Fly.io app `zitere-api`, `Dockerfile` + `fly.toml` at the repo root, SQLite on a Fly volume)
+
+Sign in with your phone, then tap **Get test dollars** to receive dollars over Fiber Network testnet.
+
+Deploy the API: `fly deploy --ha=false` from the repo root (one machine: SQLite is a single file).
 
 ## Run locally
 ```bash

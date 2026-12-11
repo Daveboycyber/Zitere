@@ -3,6 +3,7 @@ import type {
   ApiPath,
   ApiRoutes,
   CashOutResponse,
+  FaucetResponse,
   InvoiceStatusResponse,
   MeResponse,
   PayInvoiceResponse,
@@ -12,6 +13,12 @@ import type {
   SendResponse,
   VerifyOtpResponse,
 } from './types'
+
+/** API origin: empty when the backend serves the app; set VITE_API_URL for GitHub Pages. */
+const API = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+
+/** The app's base path ("/" locally, "/Zitere/" on GitHub Pages). */
+export const BASE = import.meta.env.BASE_URL
 
 /* ---------- session token (kept in this browser) ---------- */
 
@@ -31,12 +38,12 @@ function headers(): HeadersInit {
 
 /** POST to a known endpoint; request and response types come from the route map. */
 async function post<P extends ApiPath>(path: P, body: ApiRoutes[P]['req']): Promise<ApiRoutes[P]['res']> {
-  const res = await fetch(path, { method: 'POST', headers: headers(), body: JSON.stringify(body) })
+  const res = await fetch(API + path, { method: 'POST', headers: headers(), body: JSON.stringify(body) })
   return res.json() as Promise<ApiRoutes[P]['res']>
 }
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(path, { headers: headers() })
+  const res = await fetch(API + path, { headers: headers() })
   return res.json() as Promise<T>
 }
 
@@ -65,6 +72,9 @@ export const cashOut = (amountUSD: number): Promise<CashOutResponse> => post('/a
 
 /* ---------- Fiber ---------- */
 
+/** Testnet: ask the faucet node to pay test dollars to your ztr_ identity over Fiber. */
+export const claimFaucet = (): Promise<FaucetResponse> => post('/api/faucet', {})
+
 export const receive = (amountUSD: number): Promise<ReceiveResponse> => post('/api/receive', { amountUSD })
 
 export const send = (to: string, amountUSD?: number): Promise<SendResponse> => post('/api/send', { to, amountUSD })
@@ -78,7 +88,7 @@ export const payProfile = (fiberId: string): Promise<PayProfileResponse> =>
   get(`/api/pay/${encodeURIComponent(fiberId)}`)
 
 export async function payInvoice(fiberId: string, amountUSD: number): Promise<PayInvoiceResponse> {
-  const res = await fetch(`/api/pay/${encodeURIComponent(fiberId)}/invoice`, {
+  const res = await fetch(`${API}/api/pay/${encodeURIComponent(fiberId)}/invoice`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ amountUSD }),
@@ -87,6 +97,6 @@ export async function payInvoice(fiberId: string, amountUSD: number): Promise<Pa
 }
 
 /** Link anyone can open to pay a ztr_ identity. */
-export const payLink = (fiberId: string) => `${window.location.origin}/pay/${fiberId}`
+export const payLink = (fiberId: string) => `${window.location.origin}${BASE}pay/${fiberId}`
 
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))

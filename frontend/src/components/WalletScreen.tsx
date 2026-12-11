@@ -42,6 +42,9 @@ export default function WalletScreen({
   fiberId,
   history,
   asset,
+  faucet,
+  claiming,
+  onGetTestDollars,
   onAddMoney,
   onCashOut,
   onReceive,
@@ -75,6 +78,24 @@ export default function WalletScreen({
           </p>
         )}
       </div>
+
+      {faucet && faucet.amountUSD > 0 && (
+        <div className="mt-3 rounded-xl border border-green-200 bg-green-50 p-3 text-sm">
+          <p className="font-medium text-green-900">Try it with test dollars</p>
+          <p className="mt-0.5 text-xs text-green-800">
+            A second Fiber node pays ${faucet.amountUSD.toFixed(2)} to your {fiberId || 'ztr_'} identity over Fiber
+            Network testnet. Not real money · ${faucet.remainingUSD.toFixed(2)} left to claim.
+          </p>
+          <button
+            type="button"
+            onClick={onGetTestDollars}
+            disabled={claiming}
+            className="mt-2 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
+          >
+            {claiming ? 'Sending over Fiber…' : `Get $${faucet.amountUSD.toFixed(2)} test dollars`}
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-x-2">
         <Button onClick={onAddMoney}>Add money</Button>

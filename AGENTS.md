@@ -42,6 +42,8 @@ so restart the backend after editing it.
 | `MESSAGE_CENTRAL_CUSTOMER_ID`, `MESSAGE_CENTRAL_PASSWORD` | Real SMS codes. Empty = codes print in the backend log (use this for tests) |
 | `FIBER_RPC_URL`, `FIBER_RPC_TOKEN` | Zitere's Fiber node RPC (`https://zitere-fiber-testnet.fly.dev`) and its Biscuit token |
 | `FIBER_STABLECOIN` | Whitelisted asset treated as dollars (`RUSD`, or `cWBTC` on testnet while RUSD is unavailable) |
+| `FAUCET_RPC_URL`, `FAUCET_CONNECT_ADDRESS` | Test-dollar faucet: the merchant node's RPC, and Zitere's node multiaddr so the faucet can reconnect. Unset = faucet off |
+| `CORS_ORIGINS` | Origins allowed to call the API from a browser (`https://mztacee.github.io` in production) |
 | `DATA_FILE` | Storage path (default `backend/data.json`, saved as `backend/data.sqlite`). A `.json` path uses the sibling `.sqlite` file and imports a leftover JSON file once. Point tests at a scratch path |
 
 ## Rules

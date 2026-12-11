@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
-import { FRONTEND_DIST, PORT, fiberEnabled } from './config.js';
+import { CORS_ORIGINS, FRONTEND_DIST, PORT, faucetEnabled, fiberEnabled } from './config.js';
 import { checkFiberConnection } from './fiber/index.js';
 import { startInvoiceWatcher } from './fiber/payments.js';
 import { otpProvider } from './otp/index.js';
@@ -10,6 +10,24 @@ import { api } from './routes.js';
 
 const app = express();
 app.disable('x-powered-by');
+
+// The frontend on GitHub Pages calls this API from another origin. Auth is a Bearer token
+// (no cookies), so allowing the listed origins is enough.
+app.use((req, res, next) => {
+  const origin = req.get('origin');
+  if (origin && CORS_ORIGINS.includes(origin)) {
+    res.set('Access-Control-Allow-Origin', origin);
+    res.set('Vary', 'Origin');
+    res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.set('Access-Control-Max-Age', '600');
+  }
+  if (req.method === 'OPTIONS') {
+    res.sendStatus(204);
+    return;
+  }
+  next();
+});
 
 app.use(express.json());
 app.use('/api', api);
@@ -33,6 +51,7 @@ app.listen(PORT, () => {
   if (fiberEnabled) {
     void checkFiberConnection();
     startInvoiceWatcher();
+    console.log(faucetEnabled ? 'Faucet: test dollars on' : 'Faucet: off (FAUCET_RPC_URL not set)');
   }
   else console.log('Fiber: node not configured (FIBER_RPC_URL / FIBER_RPC_TOKEN in backend/.env.local)');
 });

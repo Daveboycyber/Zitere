@@ -1,4 +1,4 @@
-import { FIBER } from '../config.js';
+import { FAUCET, FIBER } from '../config.js';
 import type { FiberNodeInfo, FiberScript, JsonRpcResponse } from '../types/index.js';
 
 let nextId = 1;
@@ -19,6 +19,11 @@ async function jsonRpc<T>(url: string, method: string, params: unknown[], header
 /** Calls Zitere's Fiber node (fnn) JSON-RPC with the backend's Biscuit token. */
 export function fiberRpc<T>(method: string, params: unknown[] = []): Promise<T> {
   return jsonRpc<T>(FIBER.rpcUrl, method, params, { Authorization: `Bearer ${FIBER.rpcToken}` });
+}
+
+/** Calls the test-dollar faucet node (the demo "merchant" Fiber node). */
+export function faucetRpc<T>(method: string, params: unknown[] = []): Promise<T> {
+  return jsonRpc<T>(FAUCET.rpcUrl, method, params, { Authorization: `Bearer ${FAUCET.rpcToken}` });
 }
 
 /** Calls the CKB chain RPC (balances live on CKB, outside Fiber channels). */

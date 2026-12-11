@@ -47,3 +47,29 @@ export const FIBER = {
 };
 
 export const fiberEnabled = Boolean(FIBER.rpcUrl && FIBER.rpcToken);
+
+/**
+ * Test-dollar faucet: a second Fiber node (the demo "merchant" node) pays a real Fiber invoice
+ * to the user's ztr_ identity. Testnet only. Its liquidity toward Zitere's node is limited,
+ * so each user can claim at most `perUserUSD` in total.
+ */
+export const FAUCET = {
+  rpcUrl: (process.env.FAUCET_RPC_URL ?? '').replace(/\/+$/, ''),
+  /** Defaults to the main node's token (the same Biscuit key signs both nodes' tokens). */
+  rpcToken: process.env.FAUCET_RPC_TOKEN || FIBER.rpcToken,
+  /**
+   * Multiaddr of Zitere's node, so the faucet node can reconnect after a restart. On Fly.io raw
+   * TCP needs the app's dedicated IPv6: /ip6/<addr>/tcp/8228/p2p/<peer id>.
+   */
+  zitereNodeAddress: process.env.FAUCET_CONNECT_ADDRESS ?? '',
+  amountUSD: Number(process.env.FAUCET_AMOUNT_USD) || 1,
+  perUserUSD: Number(process.env.FAUCET_PER_USER_USD) || 3,
+};
+
+export const faucetEnabled = Boolean(fiberEnabled && FAUCET.rpcUrl && FAUCET.rpcToken);
+
+/** Browser origins allowed to call the API cross-origin (the GitHub Pages site), comma-separated. */
+export const CORS_ORIGINS = (process.env.CORS_ORIGINS ?? '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);

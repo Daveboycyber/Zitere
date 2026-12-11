@@ -14,6 +14,7 @@ import { bearer, createSession, deleteSession, requireAuth } from './auth.js';
 import { NGN_PER_USD, OTP, fiberEnabled } from './config.js';
 import { getFiberStatus } from './fiber/index.js';
 import { asset, createUserInvoice, parseInvoice, payInvoice } from './fiber/payments.js';
+import { claimTestDollars, faucetInfo } from './fiber/faucet.js';
 import { fiberRpc } from './fiber/rpc.js';
 import { otpProvider, toInternationalNG } from './otp/index.js';
 import { addTx, findByFiberId, findTx, readData, writeData } from './store.js';
@@ -142,6 +143,7 @@ api.get('/me', requireAuth, (_req, res: Response<MeResponse, { phone: string }>)
     asset: asset(),
     ngnPerUsd: NGN_PER_USD,
     rateIsDemo: true,
+    faucet: faucetInfo(user.phone),
   });
 });
 
@@ -265,6 +267,28 @@ api.post('/receive', requireAuth, async (req: ApiRequest<'/api/receive'>, res: A
     console.error('[Fiber] receive failed', err);
     res.json({ success: false, message: 'Could not create a Fiber invoice. Try again.' });
   }
+});
+
+/** Testnet: a second Fiber node pays test dollars to the signed-in user's ztr_ identity. */
+api.post('/faucet', requireAuth, async (_req: ApiRequest<'/api/faucet'>, res: AuthedResponse<'/api/faucet'>) => {
+  const phone = res.locals.phone;
+  const user = readData().users[phone];
+  if (!user?.fiberId) {
+    res.json({ success: false, message: 'User not found' });
+    return;
+  }
+  const result = await claimTestDollars(phone, user.fiberId);
+  if (!result.ok) {
+    res.json({ success: false, message: result.message });
+    return;
+  }
+  res.json({
+    success: true,
+    balanceUSD: readData().users[phone]?.balanceUSD ?? 0,
+    amountUSD: result.amountUSD,
+    paymentHash: result.paymentHash,
+    faucet: faucetInfo(phone),
+  });
 });
 
 /** Status of a Zitere invoice. Public: the payment hash is unguessable and nothing private is returned. */

@@ -56,6 +56,8 @@ export type MeResponse = ApiResult<{
   ngnPerUsd: number;
   /** True while the rate is fixed for the demo (not a live market feed). */
   rateIsDemo: boolean;
+  /** Test-dollar faucet for this user; null when the faucet is off. */
+  faucet: FaucetInfo | null;
 }>;
 
 /** The testnet asset Zitere uses as "dollars" on Fiber. 1 unit = $1 in this demo. */
@@ -121,6 +123,24 @@ export interface SendRequest {
 
 export type SendResponse = ApiResult<{ balanceUSD: number; tx: Tx }>;
 
+/* ---------- POST /api/faucet (signed in, testnet) ---------- */
+
+/** Testnet test dollars, paid to the user's ztr_ identity over Fiber by a second Fiber node. */
+export interface FaucetInfo {
+  /** What the next claim pays (0 once the user's limit is used up). */
+  amountUSD: number;
+  /** What this user can still claim in total. */
+  remainingUSD: number;
+}
+
+export type FaucetResponse = ApiResult<{
+  balanceUSD: number;
+  amountUSD: number;
+  /** Fiber payment hash of the faucet payment. */
+  paymentHash: string;
+  faucet: FaucetInfo | null;
+}>;
+
 /* ---------- GET /api/invoice/:paymentHash ---------- */
 
 export type InvoiceStatusResponse = ApiResult<{ status: 'open' | 'paid' | 'expired' }>;
@@ -145,6 +165,7 @@ export interface ApiRoutes {
   '/api/cash-out': { req: CashOutRequest; res: CashOutResponse };
   '/api/receive': { req: ReceiveRequest; res: ReceiveResponse };
   '/api/send': { req: SendRequest; res: SendResponse };
+  '/api/faucet': { req: Record<string, never>; res: FaucetResponse };
   '/api/logout': { req: Record<string, never>; res: ApiResult<object> };
 }
 

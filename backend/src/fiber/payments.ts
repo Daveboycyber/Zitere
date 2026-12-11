@@ -42,7 +42,12 @@ const attr = (inv: FiberCkbInvoice, key: string) =>
  * Issues a Fiber invoice on Zitere's node for a user's ztr_ identity and remembers it, so the
  * watcher can credit that user when it is paid.
  */
-export async function createUserInvoice(phone: string, fiberId: string, amountUSD: number): Promise<FiberInvoice> {
+export async function createUserInvoice(
+  phone: string,
+  fiberId: string,
+  amountUSD: number,
+  label?: string,
+): Promise<FiberInvoice> {
   const { udt } = await node();
   const result = await fiberRpc<FiberNewInvoiceResult>('new_invoice', [
     {
@@ -65,6 +70,7 @@ export async function createUserInvoice(phone: string, fiberId: string, amountUS
     createdAt: new Date().toISOString(),
     expiresAt,
     status: 'open',
+    ...(label ? { label } : {}),
   };
   writeData(data);
 
@@ -99,24 +105,32 @@ export async function parseInvoice(invoice: string): Promise<ParsedInvoice> {
   };
 }
 
-/** Pays a Fiber invoice from Zitere's node and waits up to ~60 s for the result. */
-export async function payInvoice(invoice: string): Promise<FiberPaymentResult> {
+/**
+ * Pays a Fiber invoice and waits up to ~60 s for the result. Pays from Zitere's node unless
+ * another node's RPC is given (the test-dollar faucet pays from the merchant node).
+ */
+export async function payInvoice(invoice: string, rpc: typeof fiberRpc = fiberRpc): Promise<FiberPaymentResult> {
   const poll = (payment: FiberPaymentResult, attempts: number): Promise<FiberPaymentResult> => {
     if (attempts === 0 || (payment.status !== 'Created' && payment.status !== 'Inflight')) {
       return Promise.resolve(payment);
     }
     return new Promise<void>((resolve) => setTimeout(resolve, 1000))
-      .then(() => fiberRpc<FiberPaymentResult>('get_payment', [{ payment_hash: payment.payment_hash }]))
+      .then(() => rpc<FiberPaymentResult>('get_payment', [{ payment_hash: payment.payment_hash }]))
       .then((next) => poll(next, attempts - 1));
   };
 
-  return fiberRpc<FiberPaymentResult>('send_payment', [{ invoice, timeout: '0x3c' }]).then((payment) => poll(payment, 60));
+  return rpc<FiberPaymentResult>('send_payment', [{ invoice, timeout: '0x3c' }]).then((payment) => poll(payment, 60));
 }
 
 /** Checks every open invoice once; credits users whose invoices were paid on Fiber. */
-export async function checkOpenInvoices(): Promise<void> {
+export function checkOpenInvoices(): Promise<void> {
   const open = Object.entries(readData().invoices).filter(([, i]) => i.status === 'open');
-  const results = await Promise.all(open.map(async ([paymentHash]) => {
+  return checkInvoices(open.map(([paymentHash]) => paymentHash));
+}
+
+/** Asks Zitere's node about these invoices and credits each paid one exactly once. */
+export async function checkInvoices(paymentHashes: string[]): Promise<void> {
+  const results = await Promise.all(paymentHashes.map(async (paymentHash) => {
     try {
       const { status } = await fiberRpc<FiberGetInvoiceResult>('get_invoice', [{ payment_hash: paymentHash }]);
       return { paymentHash, status };
@@ -142,7 +156,7 @@ export async function checkOpenInvoices(): Promise<void> {
         type: 'receive',
         amountUSD: inv.amountUSD,
         status: 'success',
-        counterparty: 'Fiber Network',
+        counterparty: inv.label ?? 'Fiber Network',
         paymentHash,
         onFiber: true,
       });
