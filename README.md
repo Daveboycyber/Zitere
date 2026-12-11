@@ -41,7 +41,7 @@ OPay (naira) ──▶ Zitere ──▶ dollar stablecoin on Fiber ──▶ sen
 | Dollar stablecoin | ⚠️ Testnet | Public RUSD faucet is broken ([fiber#1826](https://github.com/nervosnetwork/fiber/issues/1826)); channels use testnet tokens until RUSD is sourced |
 | Add money via OPay | 🟡 Simulated | Fixed rate ₦1,600 = $1; OPay merchant integration planned |
 | Cash out to naira | 🟡 Simulated | Balance updates; no real bank payout yet |
-| Balances / users | 🟡 Demo storage | `backend/data.json`; a database is planned |
+| Balances / users | ✅ SQLite | Local `backend/data.sqlite` (a leftover `data.json` is imported once). Not a hosted database |
 
 ## Tech stack
 - **Frontend:** React 19 + Vite + Tailwind CSS 4 + TypeScript (`frontend/`)
@@ -59,7 +59,7 @@ backend/           Express API
   src/routes.ts    /api endpoints
   src/otp/         SMS codes (Message Central, or console fallback)
   src/fiber/       Fiber node RPC client and status
-  data.json        demo storage
+  data.sqlite      local SQLite database (git-ignored)
 shared/            API request/response types used by both sides
 fiber-node/        Zitere's Fiber node (Docker + Fly.io config): see fiber-node/README.md
 docs/              status report, brand assets
@@ -94,7 +94,7 @@ Nobody needs to run a node locally. Setup, deploy, funding, channels and test re
 1. Real Fiber identity per user: `ztr_` ID → Fiber invoices and pay links credited to that user
 2. Send and receive dollars in the app over Fiber, with payment history and explorer links
 3. Dollar stablecoin on testnet (RUSD via Stable++, or a Zitere test dollar)
-4. Login sessions, a database, and a live NGN/USD rate
+4. A hosted database (SQLite is local only) and a live NGN/USD rate
 5. OPay merchant collection for real naira in, plus bank/OPay payout for cash out
 6. Each user's own Fiber node identity (fiber-js in the browser, with Zitere as their channel provider); mainnet with a production stablecoin (e.g. USDI) and KYC limits
 

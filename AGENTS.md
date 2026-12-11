@@ -15,7 +15,7 @@ Product Hackathon (deadline **18 Dec 2026, 23:59 UTC**).
 | Path | What |
 |---|---|
 | `frontend/` | React 19 + Vite + Tailwind 4 + TypeScript. One component per screen in `src/components/`; `src/api.ts` is the only place that calls the backend |
-| `backend/` | Express 5 + TypeScript. `src/routes.ts` (all `/api` endpoints), `src/auth.ts` (sessions), `src/store.ts` (JSON storage), `src/otp/` (SMS), `src/fiber/` (Fiber RPC client, invoices, payments) |
+| `backend/` | Express 5 + TypeScript. `src/routes.ts` (all `/api` endpoints), `src/auth.ts` (sessions), `src/store.ts` (SQLite), `src/otp/` (SMS), `src/fiber/` (Fiber RPC client, invoices, payments) |
 | `shared/` | `@zitere/shared`: request/response types for every endpoint. Change the contract here first; both sides type-check against it |
 | `fiber-node/` | Docker + Fly.io config for Zitere's Fiber nodes (`fly.toml` main node, `fly.merchant.toml` demo payer). See its README |
 | `docs/` | Status report PDF, brand assets (`docs/brand/`) |
@@ -42,7 +42,7 @@ so restart the backend after editing it.
 | `MESSAGE_CENTRAL_CUSTOMER_ID`, `MESSAGE_CENTRAL_PASSWORD` | Real SMS codes. Empty = codes print in the backend log (use this for tests) |
 | `FIBER_RPC_URL`, `FIBER_RPC_TOKEN` | Zitere's Fiber node RPC (`https://zitere-fiber-testnet.fly.dev`) and its Biscuit token |
 | `FIBER_STABLECOIN` | Whitelisted asset treated as dollars (`RUSD`, or `cWBTC` on testnet while RUSD is unavailable) |
-| `DATA_FILE` | Storage file (default `backend/data.json`). Point tests at a scratch file |
+| `DATA_FILE` | Storage path (default `backend/data.json`, saved as `backend/data.sqlite`). A `.json` path uses the sibling `.sqlite` file and imports a leftover JSON file once. Point tests at a scratch path |
 
 ## Rules
 
@@ -50,9 +50,10 @@ so restart the backend after editing it.
   commit messages. Fiber node keys live in Fly secrets and a private backup outside the repo.
 - **Identity comes from the session.** Signed-in endpoints use `requireAuth` and `res.locals.phone`.
   Never trust a phone number or user ID from the request body.
-- **Storage writes:** `readData()` → change → `writeData()` must happen with **no `await` in between**,
-  or concurrent requests overwrite each other. When a Fiber call is needed, write before the call,
-  then re-read after it (see `/api/send`).
+- **Storage writes:** `readData()` → change → `writeData()` must happen with **no `await` in between**.
+  `writeData()` replaces the whole snapshot in one SQLite transaction, so a write from a stale read
+  drops updates committed in between. When a Fiber call is needed, write before the call, then re-read
+  after it (see `/api/send`). Balances are stored as integer cents.
 - **Money:** amounts are dollars rounded to cents (`usd()` in routes). Fiber amounts are integers in
   base units (8 decimals, see `fiber/payments.ts`). Never use floats for Fiber amounts.
 - **Be honest about mocks.** OPay and cash-out are simulated; the testnet asset is not a real dollar.
