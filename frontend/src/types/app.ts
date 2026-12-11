@@ -1,5 +1,14 @@
 /** Screens the single-card app can show. */
-export type Screen = 'loading' | 'email' | 'otp' | 'wallet' | 'add-money' | 'cash-out' | 'receive' | 'send'
+export type Screen =
+  | 'loading'
+  | 'email'
+  | 'otp'
+  | 'wallet'
+  | 'add-money'
+  | 'cash-out'
+  | 'receive'
+  | 'send'
+  | 'till'
 
 /** Sets the status line under the card. Pass '' to clear it. */
 export type SetStatus = (message: string) => void
