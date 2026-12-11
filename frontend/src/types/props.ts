@@ -39,6 +39,8 @@ export interface WalletScreenProps {
 }
 
 export interface AddMoneyScreenProps {
+  ngnPerUsd: number
+  rateIsDemo: boolean
   onDone: (balanceUSD: number) => void
   onBack: () => void
   setStatus: SetStatus
@@ -46,6 +48,8 @@ export interface AddMoneyScreenProps {
 
 export interface CashOutScreenProps {
   balanceUSD: number
+  ngnPerUsd: number
+  rateIsDemo: boolean
   onDone: (balanceUSD: number) => void
   onBack: () => void
   setStatus: SetStatus

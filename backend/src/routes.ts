@@ -135,7 +135,14 @@ api.get('/me', requireAuth, (_req, res: Response<MeResponse, { phone: string }>)
     res.status(401).json({ success: false, message: 'Please sign in again' });
     return;
   }
-  res.json({ success: true, user, history: (data.history[user.phone] ?? []).slice(0, 50), asset: asset() });
+  res.json({
+    success: true,
+    user,
+    history: (data.history[user.phone] ?? []).slice(0, 50),
+    asset: asset(),
+    ngnPerUsd: NGN_PER_USD,
+    rateIsDemo: true,
+  });
 });
 
 api.post('/logout', (req: Request, res: ApiResponse<'/api/logout'>) => {
@@ -149,9 +156,15 @@ api.post('/add-money', requireAuth, (req: ApiRequest<'/api/add-money'>, res: Aut
   const { amountNGN } = req.body;
   console.log('Add money:', phone, amountNGN);
 
-  const amount = Number(amountNGN);
-  if (!Number.isFinite(amount) || amount <= 0) {
-    res.json({ success: false, message: 'Invalid amount' });
+  const amount = Math.round(Number(amountNGN));
+  if (!Number.isFinite(amount) || amount < 100) {
+    res.json({ success: false, message: 'Enter at least NGN 100' });
+    return;
+  }
+
+  const addedUSD = Math.round((amount / NGN_PER_USD) * 100) / 100;
+  if (addedUSD <= 0 || addedUSD > MAX_USD) {
+    res.json({ success: false, message: `Amount must convert to at most $${MAX_USD}` });
     return;
   }
 
@@ -162,18 +175,24 @@ api.post('/add-money', requireAuth, (req: ApiRequest<'/api/add-money'>, res: Aut
     return;
   }
 
-  const addedUSD = amount / NGN_PER_USD;
-  user.balanceUSD += addedUSD;
+  user.balanceUSD = Math.round((user.balanceUSD + addedUSD) * 100) / 100;
   addTx(data, phone, {
     type: 'add-money',
     amountUSD: addedUSD,
     status: 'success',
     counterparty: 'OPay',
-    note: `₦${amount.toLocaleString('en-NG')} (simulated OPay)`,
+    note: `NGN ${amount.toLocaleString('en-NG')} at NGN ${NGN_PER_USD.toLocaleString('en-NG')}/$ (demo rate, simulated OPay)`,
   });
   writeData(data);
 
-  res.json({ success: true, balanceUSD: user.balanceUSD, addedUSD });
+  res.json({
+    success: true,
+    balanceUSD: user.balanceUSD,
+    addedUSD,
+    amountNGN: amount,
+    ngnPerUsd: NGN_PER_USD,
+    rateIsDemo: true,
+  });
 });
 
 api.post('/cash-out', requireAuth, (req: ApiRequest<'/api/cash-out'>, res: AuthedResponse<'/api/cash-out'>) => {
@@ -181,9 +200,9 @@ api.post('/cash-out', requireAuth, (req: ApiRequest<'/api/cash-out'>, res: Authe
   const { amountUSD } = req.body;
   console.log('Cash out:', phone, amountUSD);
 
-  const amount = Number(amountUSD);
-  if (!Number.isFinite(amount) || amount <= 0) {
-    res.json({ success: false, message: 'Invalid amount' });
+  const amount = usd(amountUSD);
+  if (!amount) {
+    res.json({ success: false, message: `Enter an amount between $0.01 and $${MAX_USD}` });
     return;
   }
 
@@ -198,13 +217,14 @@ api.post('/cash-out', requireAuth, (req: ApiRequest<'/api/cash-out'>, res: Authe
     return;
   }
 
-  user.balanceUSD -= amount;
+  const amountNGN = Math.round(amount * NGN_PER_USD);
+  user.balanceUSD = Math.round((user.balanceUSD - amount) * 100) / 100;
   addTx(data, phone, {
     type: 'cash-out',
     amountUSD: amount,
     status: 'success',
     counterparty: 'Bank / OPay',
-    note: `₦${(amount * NGN_PER_USD).toLocaleString('en-NG')} (simulated payout)`,
+    note: `NGN ${amountNGN.toLocaleString('en-NG')} at NGN ${NGN_PER_USD.toLocaleString('en-NG')}/$ (demo rate, simulated payout)`,
   });
   writeData(data);
 
@@ -212,7 +232,9 @@ api.post('/cash-out', requireAuth, (req: ApiRequest<'/api/cash-out'>, res: Authe
     success: true,
     balanceUSD: user.balanceUSD,
     removedUSD: amount,
-    amountNGN: amount * NGN_PER_USD,
+    amountNGN,
+    ngnPerUsd: NGN_PER_USD,
+    rateIsDemo: true,
   });
 });
 

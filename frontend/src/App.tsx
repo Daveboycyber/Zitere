@@ -34,6 +34,8 @@ export default function App() {
   const [fiberId, setFiberId] = useState('')
   const [history, setHistory] = useState<Tx[]>([])
   const [asset, setAsset] = useState<FiberAsset | null>(null)
+  const [ngnPerUsd, setNgnPerUsd] = useState(1600)
+  const [rateIsDemo, setRateIsDemo] = useState(true)
   const [status, setStatus] = useState('')
 
   function go(next: Screen) {
@@ -50,6 +52,8 @@ export default function App() {
     setFiberId(data.user.fiberId ?? '')
     setHistory(data.history)
     setAsset(data.asset)
+    setNgnPerUsd(data.ngnPerUsd ?? 1600)
+    setRateIsDemo(data.rateIsDemo ?? true)
     return true
   }, [])
 
@@ -117,11 +121,19 @@ export default function App() {
         />
       )}
       {screen === 'add-money' && (
-        <AddMoneyScreen setStatus={setStatus} onDone={backToWallet} onBack={() => go('wallet')} />
+        <AddMoneyScreen
+          ngnPerUsd={ngnPerUsd}
+          rateIsDemo={rateIsDemo}
+          setStatus={setStatus}
+          onDone={backToWallet}
+          onBack={() => go('wallet')}
+        />
       )}
       {screen === 'cash-out' && (
         <CashOutScreen
           balanceUSD={balanceUSD}
+          ngnPerUsd={ngnPerUsd}
+          rateIsDemo={rateIsDemo}
           setStatus={setStatus}
           onDone={backToWallet}
           onBack={() => go('wallet')}
