@@ -30,6 +30,8 @@ export interface WalletScreenProps {
   fiberId: string
   history: Tx[]
   asset: FiberAsset | null
+  ngnPerUsd: number
+  rateIsDemo: boolean
   /** Testnet test-dollar faucet; null when it is off. */
   faucet: FaucetInfo | null
   claiming: boolean
