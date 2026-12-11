@@ -8,6 +8,7 @@ import AddMoneyScreen from './components/AddMoneyScreen'
 import CashOutScreen from './components/CashOutScreen'
 import ReceiveScreen from './components/ReceiveScreen'
 import SendScreen from './components/SendScreen'
+import TillScreen from './components/TillScreen'
 import PayPage from './components/PayPage'
 
 /** <base>pay/<ztr_ID> is the public page for paying a Zitere user. */
@@ -77,7 +78,7 @@ export default function App() {
 
   async function getTestDollars() {
     setClaiming(true)
-    setStatus('Sending test dollars over Fiber Network…')
+    setStatus('Sending test dollars over Fiber Network\u2026')
     try {
       const data = await claimFaucet()
       if (data.success) {
@@ -100,13 +101,18 @@ export default function App() {
     go('wallet')
   }
 
-  if (payMatch) return <Card><PayPage fiberId={payMatch[1]} /></Card>
+  if (payMatch)
+    return (
+      <Card>
+        <PayPage fiberId={payMatch[1]} />
+      </Card>
+    )
 
   return (
     <Card>
       <p className="mb-4 text-gray-600">Hold dollars from your OPay wallet. No crypto jargon.</p>
 
-      {screen === 'loading' && <p className="text-gray-500">Loading…</p>}
+      {screen === 'loading' && <p className="text-gray-500">Loading\u2026</p>}
       {screen === 'email' && (
         <EmailScreen
           setStatus={setStatus}
@@ -142,6 +148,7 @@ export default function App() {
           onCashOut={() => go('cash-out')}
           onReceive={() => go('receive')}
           onSend={() => go('send')}
+          onTill={() => go('till')}
           onSignOut={async () => {
             await logout()
             go('email')
@@ -178,7 +185,22 @@ export default function App() {
         />
       )}
       {screen === 'send' && (
-        <SendScreen balanceUSD={balanceUSD} setStatus={setStatus} onDone={backToWallet} onBack={() => go('wallet')} />
+        <SendScreen
+          balanceUSD={balanceUSD}
+          ngnPerUsd={ngnPerUsd}
+          rateIsDemo={rateIsDemo}
+          setStatus={setStatus}
+          onDone={backToWallet}
+          onBack={() => go('wallet')}
+        />
+      )}
+      {screen === 'till' && (
+        <TillScreen
+          fiberId={fiberId}
+          setStatus={setStatus}
+          onPaid={() => void refresh()}
+          onBack={backToWallet}
+        />
       )}
 
       {status && <p className="mt-3 text-sm text-gray-700">{status}</p>}
