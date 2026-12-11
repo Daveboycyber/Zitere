@@ -6,7 +6,7 @@ import type { OtpScreenProps } from '../types'
 export default function OtpScreen({
   session,
   onResent,
-  onChangeNumber,
+  onChangeEmail,
   onVerified,
   setStatus,
 }: OtpScreenProps) {
@@ -33,7 +33,7 @@ export default function OtpScreen({
     setBusy(true)
     setStatus('Verifying...')
     try {
-      const data = await verifyOtp(session.phone, value)
+      const data = await verifyOtp(session.email, value)
       if (data.success) {
         setStatus('')
         onVerified(data.user)
@@ -51,13 +51,13 @@ export default function OtpScreen({
     setBusy(true)
     setStatus('Sending a new code...')
     try {
-      const data = await sendOtp(session.phone)
+      const data = await sendOtp(session.email)
       if (data.success) {
         setOtp('')
         setStatus('New code sent')
         onResent({
           ...session,
-          phone: data.phone,
+          email: data.email,
           codeLength: data.codeLength,
           resendAfterSeconds: data.resendAfterSeconds,
           sentAt: Date.now(),
@@ -76,7 +76,8 @@ export default function OtpScreen({
     <form onSubmit={submit}>
       <p className="text-gray-600">
         Enter the {session.codeLength}-digit code sent to{' '}
-        <strong className="text-gray-900">{session.displayPhone}</strong>
+        <strong className="break-all text-gray-900">{session.email}</strong>.
+        Check your spam folder if it is not in your inbox.
       </p>
       <Input
         type="text"
@@ -93,11 +94,11 @@ export default function OtpScreen({
       <div className="mt-3 flex items-center justify-between text-sm">
         <button
           type="button"
-          onClick={onChangeNumber}
+          onClick={onChangeEmail}
           disabled={busy}
           className="text-gray-500 hover:text-gray-700"
         >
-          Change number
+          Change email
         </button>
         <button
           type="button"

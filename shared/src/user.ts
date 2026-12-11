@@ -1,6 +1,6 @@
 /** A Zitere user as stored by the backend and returned by the API. */
 export interface User {
-  phone: string;
+  email: string;
   balanceUSD: number;
   createdAt: string;
   /**

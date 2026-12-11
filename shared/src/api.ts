@@ -21,13 +21,13 @@ export interface HealthResponse {
 /* ---------- POST /api/send-otp ---------- */
 
 export interface SendOtpRequest {
-  phone: string;
+  email: string;
 }
 
 export type SendOtpResponse = ApiResult<{
   message: string;
-  /** Normalised international number, e.g. 2348031234567. */
-  phone: string;
+  /** Normalised (trimmed, lower-case) email address. */
+  email: string;
   codeLength: number;
   resendAfterSeconds: number;
 }>;
@@ -35,7 +35,7 @@ export type SendOtpResponse = ApiResult<{
 /* ---------- POST /api/verify-otp ---------- */
 
 export interface VerifyOtpRequest {
-  phone: string;
+  email: string;
   otp: string;
 }
 

@@ -11,8 +11,8 @@ Working local demo with the full user flow, plus a live Fiber Network node on te
 - **Data**: SQLite file `backend/data.sqlite` (users, sessions, invoices, history). A leftover `backend/data.json` is imported once. Balances are integer cents.
 
 ## User flow (as implemented)
-1. User enters phone number
-2. Backend sends a 6-digit code by SMS via Message Central VerifyNow (5 min expiry, 5 attempts, 60s resend cooldown); without Message Central keys the code is printed in the backend terminal
+1. User enters their email address
+2. Backend emails a 6-digit code via Message Central VerifyNow (email flow; 5 attempts, 60s resend cooldown); without Message Central keys the code is printed in the backend terminal
 3. User is created in SQLite if new
 4. Fiber identity (`ztr_xxxxx`) is generated and stored
 5. Wallet screen shows balance + Fiber ID
@@ -22,7 +22,7 @@ Working local demo with the full user flow, plus a live Fiber Network node on te
 ## What is real vs mocked
 | Feature              | Status     | Notes |
 |----------------------|------------|-------|
-| Phone + OTP          | Real       | Message Central SMS once `backend/.env.local` is set; console fallback otherwise |
+| Email + OTP          | Real       | Emailed by Message Central once `backend/.env.local` is set; console fallback otherwise |
 | Balance persistence  | Real       | Saved in SQLite (`backend/data.sqlite`) |
 | Fiber node           | Real (testnet) | Live on Fly.io; status via `/api/fiber/status` |
 | Fiber identity       | Demo       | Per-user `ztr_` ID generated locally |

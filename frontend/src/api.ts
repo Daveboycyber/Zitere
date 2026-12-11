@@ -49,10 +49,10 @@ async function get<T>(path: string): Promise<T> {
 
 /* ---------- sign in ---------- */
 
-export const sendOtp = (phone: string): Promise<SendOtpResponse> => post('/api/send-otp', { phone })
+export const sendOtp = (email: string): Promise<SendOtpResponse> => post('/api/send-otp', { email })
 
-export async function verifyOtp(phone: string, otp: string): Promise<VerifyOtpResponse> {
-  const data = await post('/api/verify-otp', { phone, otp })
+export async function verifyOtp(email: string, otp: string): Promise<VerifyOtpResponse> {
+  const data = await post('/api/verify-otp', { email, otp })
   if (data.success) setToken(data.token)
   return data
 }

@@ -13,5 +13,5 @@ export type ApiRequest<P extends ApiPath> = Request<
 
 export type ApiResponse<P extends ApiPath> = Response<ApiRoutes[P]['res']>;
 
-/** Response for an endpoint behind `requireAuth`: `res.locals.phone` is the signed-in user. */
-export type AuthedResponse<P extends ApiPath> = Response<ApiRoutes[P]['res'], { phone: string }>;
+/** Response for an endpoint behind `requireAuth`: `res.locals.email` is the signed-in user. */
+export type AuthedResponse<P extends ApiPath> = Response<ApiRoutes[P]['res'], { email: string }>;

@@ -11,8 +11,8 @@ export type VerifyResult =
 /** Something that can send and check one-time codes (Message Central, console, ...). */
 export interface OtpProvider {
   readonly name: string;
-  send(phone: string): Promise<SendResult>;
-  verify(phone: string, code: string): Promise<VerifyResult>;
+  send(email: string): Promise<SendResult>;
+  verify(email: string, code: string): Promise<VerifyResult>;
 }
 
 /* ---------- Message Central VerifyNow API shapes (https://www.messagecentral.com/product/verify-now/api) ---------- */

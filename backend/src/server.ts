@@ -43,7 +43,7 @@ if (fs.existsSync(FRONTEND_DIST)) {
 app.listen(PORT, () => {
   console.log(`Zitere API running at http://localhost:${PORT}`);
   if (otpProvider instanceof MessageCentralOtpProvider) {
-    console.log('OTP: sending real SMS via Message Central');
+    console.log('OTP: sending real email codes via Message Central');
     void otpProvider.checkConnection();
   } else {
     console.log('OTP: Message Central not configured (backend/.env.local), codes will be printed here');

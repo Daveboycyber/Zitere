@@ -6,7 +6,7 @@ Humans: start with [README.md](README.md).
 ## What Zitere is
 
 A simple Nigerian bridge from naira (via OPay) into a dollar-pegged stablecoin held on
-[Fiber Network](https://www.fiber.world/). Users sign in with a phone number, get a **Fiber identity**
+[Fiber Network](https://www.fiber.world/). Users sign in with an email address (one-time code), get a **Fiber identity**
 (`ztr_…`) that anyone on Fiber can pay, and send/receive dollars over Fiber. Entry for the Fiber Network
 Product Hackathon (deadline **18 Dec 2026, 23:59 UTC**).
 
@@ -15,7 +15,7 @@ Product Hackathon (deadline **18 Dec 2026, 23:59 UTC**).
 | Path | What |
 |---|---|
 | `frontend/` | React 19 + Vite + Tailwind 4 + TypeScript. One component per screen in `src/components/`; `src/api.ts` is the only place that calls the backend |
-| `backend/` | Express 5 + TypeScript. `src/routes.ts` (all `/api` endpoints), `src/auth.ts` (sessions), `src/store.ts` (SQLite), `src/otp/` (SMS), `src/fiber/` (Fiber RPC client, invoices, payments) |
+| `backend/` | Express 5 + TypeScript. `src/routes.ts` (all `/api` endpoints), `src/auth.ts` (sessions), `src/store.ts` (SQLite), `src/otp/` (email codes), `src/fiber/` (Fiber RPC client, invoices, payments) |
 | `shared/` | `@zitere/shared`: request/response types for every endpoint. Change the contract here first; both sides type-check against it |
 | `fiber-node/` | Docker + Fly.io config for Zitere's Fiber nodes (`fly.toml` main node, `fly.merchant.toml` demo payer). See its README |
 | `docs/` | Status report PDF, brand assets (`docs/brand/`) |
@@ -39,7 +39,7 @@ so restart the backend after editing it.
 
 | Variable | Purpose |
 |---|---|
-| `MESSAGE_CENTRAL_CUSTOMER_ID`, `MESSAGE_CENTRAL_PASSWORD` | Real SMS codes. Empty = codes print in the backend log (use this for tests) |
+| `MESSAGE_CENTRAL_CUSTOMER_ID`, `MESSAGE_CENTRAL_PASSWORD` | Emailed sign-in codes (VerifyNow email flow). Empty = codes print in the backend log (use this for tests) |
 | `FIBER_RPC_URL`, `FIBER_RPC_TOKEN` | Zitere's Fiber node RPC (`https://zitere-fiber-testnet.fly.dev`) and its Biscuit token |
 | `FIBER_STABLECOIN` | Whitelisted asset treated as dollars (`RUSD`, or `cWBTC` on testnet while RUSD is unavailable) |
 | `FAUCET_RPC_URL`, `FAUCET_CONNECT_ADDRESS` | Test-dollar faucet: the merchant node's RPC, and Zitere's node multiaddr so the faucet can reconnect. Unset = faucet off |
@@ -50,8 +50,8 @@ so restart the backend after editing it.
 
 - **Never commit secrets.** No tokens, keys, passwords or `.env.local` values in code, docs, tests or
   commit messages. Fiber node keys live in Fly secrets and a private backup outside the repo.
-- **Identity comes from the session.** Signed-in endpoints use `requireAuth` and `res.locals.phone`.
-  Never trust a phone number or user ID from the request body.
+- **Identity comes from the session.** Signed-in endpoints use `requireAuth` and `res.locals.email`.
+  Never trust an email or user ID from the request body.
 - **Storage writes:** `readData()` → change → `writeData()` must happen with **no `await` in between**.
   `writeData()` replaces the whole snapshot in one SQLite transaction, so a write from a stale read
   drops updates committed in between. When a Fiber call is needed, write before the call, then re-read
@@ -71,12 +71,12 @@ so restart the backend after editing it.
 - **Commits:** one-line [Conventional Commits](https://www.conventionalcommits.org/) (`feat: …`, `fix: …`,
   `docs: …`). Work on a branch and open a PR; don't push to `main`.
 
-## Testing the API without SMS
+## Testing the API without email
 
 ```bash
 cd backend
 PORT=3005 DATA_FILE=/tmp/zitere-test.json MESSAGE_CENTRAL_CUSTOMER_ID= npx tsx src/server.ts
-# POST /api/send-otp {"phone":"08030000001"} → code appears in the log
+# POST /api/send-otp {"email":"test@example.com"} → code appears in the log
 # POST /api/verify-otp → {token}; then send "Authorization: Bearer <token>"
 ```
 

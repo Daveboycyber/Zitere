@@ -41,15 +41,15 @@ async function ensureConnected(): Promise<void> {
 }
 
 /** Dollars this user has claimed (paid or still open) from the faucet. */
-function claimedUSD(phone: string): number {
+function claimedUSD(email: string): number {
   return Object.values(readData().invoices)
-    .filter((i) => i.phone === phone && i.label === FAUCET_LABEL && i.status !== 'expired')
+    .filter((i) => i.email === email && i.label === FAUCET_LABEL && i.status !== 'expired')
     .reduce((sum, i) => sum + i.amountUSD, 0);
 }
 
-export function faucetInfo(phone: string): FaucetInfo | null {
+export function faucetInfo(email: string): FaucetInfo | null {
   if (!faucetEnabled) return null;
-  const remainingUSD = Math.max(0, Math.round((FAUCET.perUserUSD - claimedUSD(phone)) * 100) / 100);
+  const remainingUSD = Math.max(0, Math.round((FAUCET.perUserUSD - claimedUSD(email)) * 100) / 100);
   return { amountUSD: Math.min(FAUCET.amountUSD, remainingUSD), remainingUSD };
 }
 
@@ -62,20 +62,20 @@ export type ClaimResult =
  * user's ztr_ identity, the faucet node pays it, and the user is credited once Zitere's node
  * reports it paid (the same path as any outside payment).
  */
-export async function claimTestDollars(phone: string, fiberId: string): Promise<ClaimResult> {
-  const info = faucetInfo(phone);
+export async function claimTestDollars(email: string, fiberId: string): Promise<ClaimResult> {
+  const info = faucetInfo(email);
   if (!info) return { ok: false, message: 'Test dollars are not available right now' };
   if (info.amountUSD <= 0) {
     return { ok: false, message: `You have already claimed your $${FAUCET.perUserUSD} of test dollars` };
   }
-  if (claiming.has(phone)) return { ok: false, message: 'Already sending your test dollars…' };
+  if (claiming.has(email)) return { ok: false, message: 'Already sending your test dollars…' };
 
-  claiming.add(phone);
+  claiming.add(email);
   let paymentHash: string | null = null;
   let sent = false;
   try {
     await ensureConnected();
-    const invoice = await createUserInvoice(phone, fiberId, info.amountUSD, FAUCET_LABEL);
+    const invoice = await createUserInvoice(email, fiberId, info.amountUSD, FAUCET_LABEL);
     paymentHash = invoice.paymentHash;
     const payment = await payInvoice(invoice.invoice, faucetRpc);
     sent = true;
@@ -95,6 +95,6 @@ export async function claimTestDollars(phone: string, fiberId: string): Promise<
     console.error('[Faucet] claim failed', err instanceof Error ? err.message : err);
     return { ok: false, message: 'The test faucet could not pay right now. Try again later.' };
   } finally {
-    claiming.delete(phone);
+    claiming.delete(email);
   }
 }

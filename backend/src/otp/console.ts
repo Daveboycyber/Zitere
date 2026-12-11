@@ -13,39 +13,39 @@ const hash = (code: string) => crypto.createHash('sha256').update(code).digest('
 
 /**
  * Local provider for development: generates a real random code, prints it in
- * the backend terminal instead of sending an SMS, and checks it properly.
+ * the backend terminal instead of sending an email, and checks it properly.
  */
 export class ConsoleOtpProvider implements OtpProvider {
   readonly name = 'console';
   private readonly pending = new Map<string, Pending>();
 
-  async send(phone: string): Promise<SendResult> {
+  async send(email: string): Promise<SendResult> {
     const code = crypto.randomInt(0, 10 ** OTP.length).toString().padStart(OTP.length, '0');
-    this.pending.set(phone, {
+    this.pending.set(email, {
       hash: hash(code),
       expiresAt: Date.now() + OTP.ttlMinutes * 60_000,
       attemptsLeft: OTP.maxAttempts,
     });
-    console.log(`\n  [OTP] code for ${phone}: ${code}  (no SMS sent: Message Central not configured)\n`);
+    console.log(`\n  [OTP] code for ${email}: ${code}  (no email sent: Message Central not configured)\n`);
     return { ok: true };
   }
 
-  async verify(phone: string, code: string): Promise<VerifyResult> {
-    const p = this.pending.get(phone);
+  async verify(email: string, code: string): Promise<VerifyResult> {
+    const p = this.pending.get(email);
     if (!p) return { ok: false, message: 'No code requested. Tap resend.' };
     if (Date.now() > p.expiresAt) {
-      this.pending.delete(phone);
+      this.pending.delete(email);
       return { ok: false, message: 'Code expired. Tap resend.' };
     }
     if (hash(code) !== p.hash) {
       p.attemptsLeft -= 1;
       if (p.attemptsLeft <= 0) {
-        this.pending.delete(phone);
+        this.pending.delete(email);
         return { ok: false, message: 'Too many wrong attempts. Tap resend.' };
       }
       return { ok: false, message: 'Wrong code. Try again.' };
     }
-    this.pending.delete(phone);
+    this.pending.delete(email);
     return { ok: true };
   }
 }

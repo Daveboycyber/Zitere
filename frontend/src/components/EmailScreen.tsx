@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { sendOtp } from '../api'
 import { Button, Input } from './ui'
-import type { PhoneScreenProps } from '../types'
+import type { EmailScreenProps } from '../types'
 
-export default function PhoneScreen({ onSent, setStatus }: PhoneScreenProps) {
-  const [phone, setPhone] = useState('')
+export default function EmailScreen({ onSent, setStatus }: EmailScreenProps) {
+  const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const value = phone.trim()
-    if (value.length < 10) return setStatus('Enter a valid Nigerian number')
+    const value = email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return setStatus('Enter a valid email address')
 
     setBusy(true)
     setStatus('Sending code...')
@@ -19,8 +19,7 @@ export default function PhoneScreen({ onSent, setStatus }: PhoneScreenProps) {
       if (data.success) {
         setStatus('')
         onSent({
-          phone: data.phone,
-          displayPhone: value,
+          email: data.email,
           codeLength: data.codeLength,
           resendAfterSeconds: data.resendAfterSeconds,
           sentAt: Date.now(),
@@ -38,11 +37,13 @@ export default function PhoneScreen({ onSent, setStatus }: PhoneScreenProps) {
   return (
     <form onSubmit={submit}>
       <Input
-        type="tel"
-        placeholder="0803 123 4567"
-        maxLength={11}
-        value={phone}
-        onChange={(e) => setPhone(e.target.value)}
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        placeholder="you@example.com"
+        maxLength={254}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
         autoFocus
       />
       <Button type="submit" disabled={busy}>Continue</Button>

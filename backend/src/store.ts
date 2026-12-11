@@ -25,13 +25,23 @@ fs.mkdirSync(path.dirname(dbFile), { recursive: true });
 const db = new DatabaseSync(dbFile);
 db.exec('PRAGMA journal_mode = WAL');
 db.exec('PRAGMA busy_timeout = 5000');
+
+// Sign-in moved from phone to email: databases created before that key users by a `phone`
+// column. Rename it so old rows still load (they can no longer sign in: a phone number is
+// not an email address).
+const hasPhoneColumn = (table: string) =>
+  (db.prepare(`PRAGMA table_info(${table})`).all() as unknown as { name: string }[]).some((c) => c.name === 'phone');
+for (const table of ['users', 'sessions', 'invoices', 'history']) {
+  if (hasPhoneColumn(table)) db.exec(`ALTER TABLE ${table} RENAME COLUMN phone TO email`);
+}
+db.exec('DROP INDEX IF EXISTS history_phone_seq');
 db.exec(`
   CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS users (
-    phone TEXT PRIMARY KEY,
+    email TEXT PRIMARY KEY,
     balance_cents INTEGER NOT NULL,
     created_at TEXT NOT NULL,
     fiber_id TEXT
@@ -39,12 +49,12 @@ db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS users_fiber_id ON users(fiber_id) WHERE fiber_id IS NOT NULL;
   CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY,
-    phone TEXT NOT NULL,
+    email TEXT NOT NULL,
     expires_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS invoices (
     payment_hash TEXT PRIMARY KEY,
-    phone TEXT NOT NULL,
+    email TEXT NOT NULL,
     fiber_id TEXT NOT NULL,
     amount_cents INTEGER NOT NULL,
     invoice TEXT NOT NULL,
@@ -56,7 +66,7 @@ db.exec(`
   );
   CREATE TABLE IF NOT EXISTS history (
     id TEXT PRIMARY KEY,
-    phone TEXT NOT NULL,
+    email TEXT NOT NULL,
     seq INTEGER NOT NULL,
     type TEXT NOT NULL,
     amount_cents INTEGER NOT NULL,
@@ -67,7 +77,7 @@ db.exec(`
     on_fiber INTEGER,
     note TEXT
   );
-  CREATE INDEX IF NOT EXISTS history_phone_seq ON history(phone, seq DESC);
+  CREATE INDEX IF NOT EXISTS history_email_seq ON history(email, seq DESC);
 `);
 
 // Databases created before invoices had a label column.
@@ -75,15 +85,15 @@ const invoiceColumns = db.prepare('PRAGMA table_info(invoices)').all() as unknow
 if (!invoiceColumns.some((c) => c.name === 'label')) db.exec('ALTER TABLE invoices ADD COLUMN label TEXT');
 
 const insertUser = db.prepare(
-  'INSERT INTO users (phone, balance_cents, created_at, fiber_id) VALUES (?, ?, ?, ?)',
+  'INSERT INTO users (email, balance_cents, created_at, fiber_id) VALUES (?, ?, ?, ?)',
 );
-const insertSession = db.prepare('INSERT INTO sessions (token_hash, phone, expires_at) VALUES (?, ?, ?)');
+const insertSession = db.prepare('INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)');
 const insertInvoice = db.prepare(
-  `INSERT INTO invoices (payment_hash, phone, fiber_id, amount_cents, invoice, created_at, expires_at, status, tx_id, label)
+  `INSERT INTO invoices (payment_hash, email, fiber_id, amount_cents, invoice, created_at, expires_at, status, tx_id, label)
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 const insertTx = db.prepare(
-  `INSERT INTO history (id, phone, seq, type, amount_cents, status, created_at, counterparty, payment_hash, on_fiber, note)
+  `INSERT INTO history (id, email, seq, type, amount_cents, status, created_at, counterparty, payment_hash, on_fiber, note)
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 );
 const markImported = db.prepare(`INSERT INTO meta (key, value) VALUES ('json_import', 'done')`);
@@ -112,19 +122,19 @@ function dollars(amountCents: number): number {
 }
 
 interface UserRow {
-  phone: string;
+  email: string;
   balance_cents: number;
   created_at: string;
   fiber_id: string | null;
 }
 interface SessionRow {
   token_hash: string;
-  phone: string;
+  email: string;
   expires_at: number;
 }
 interface InvoiceRow {
   payment_hash: string;
-  phone: string;
+  email: string;
   fiber_id: string;
   amount_cents: number;
   invoice: string;
@@ -136,7 +146,7 @@ interface InvoiceRow {
 }
 interface HistoryRow {
   id: string;
-  phone: string;
+  email: string;
   seq: number;
   type: Tx['type'];
   amount_cents: number;
@@ -158,9 +168,9 @@ function rows<T>(sql: string): T[] {
 
 export function readData(): Data {
   const users: Data['users'] = {};
-  for (const row of rows<UserRow>('SELECT phone, balance_cents, created_at, fiber_id FROM users')) {
-    users[row.phone] = {
-      phone: row.phone,
+  for (const row of rows<UserRow>('SELECT email, balance_cents, created_at, fiber_id FROM users')) {
+    users[row.email] = {
+      email: row.email,
       balanceUSD: dollars(row.balance_cents),
       createdAt: row.created_at,
       ...(row.fiber_id ? { fiberId: row.fiber_id } : {}),
@@ -168,16 +178,16 @@ export function readData(): Data {
   }
 
   const sessions: Data['sessions'] = {};
-  for (const row of rows<SessionRow>('SELECT token_hash, phone, expires_at FROM sessions')) {
-    sessions[row.token_hash] = { phone: row.phone, expiresAt: row.expires_at };
+  for (const row of rows<SessionRow>('SELECT token_hash, email, expires_at FROM sessions')) {
+    sessions[row.token_hash] = { email: row.email, expiresAt: row.expires_at };
   }
 
   const invoices: Data['invoices'] = {};
   for (const row of rows<InvoiceRow>(
-    'SELECT payment_hash, phone, fiber_id, amount_cents, invoice, created_at, expires_at, status, tx_id, label FROM invoices',
+    'SELECT payment_hash, email, fiber_id, amount_cents, invoice, created_at, expires_at, status, tx_id, label FROM invoices',
   )) {
     invoices[row.payment_hash] = {
-      phone: row.phone,
+      email: row.email,
       fiberId: row.fiber_id,
       amountUSD: dollars(row.amount_cents),
       invoice: row.invoice,
@@ -191,8 +201,8 @@ export function readData(): Data {
 
   const history: Data['history'] = {};
   for (const row of rows<HistoryRow>(
-    `SELECT id, phone, seq, type, amount_cents, status, created_at, counterparty, payment_hash, on_fiber, note
-       FROM history ORDER BY phone, seq DESC`,
+    `SELECT id, email, seq, type, amount_cents, status, created_at, counterparty, payment_hash, on_fiber, note
+       FROM history ORDER BY email, seq DESC`,
   )) {
     const tx: Tx = {
       id: row.id,
@@ -205,7 +215,7 @@ export function readData(): Data {
       ...(row.on_fiber ? { onFiber: true } : {}),
       ...(row.note ? { note: row.note } : {}),
     };
-    (history[row.phone] ??= []).push(tx);
+    (history[row.email] ??= []).push(tx);
   }
 
   return { users, sessions, invoices, history };
@@ -223,16 +233,16 @@ export function writeData(data: Data): void {
     db.exec('DELETE FROM sessions');
     db.exec('DELETE FROM users');
 
-    for (const [phone, user] of Object.entries(data.users)) {
-      insertUser.run(phone, cents(user.balanceUSD), user.createdAt, str(user.fiberId));
+    for (const [email, user] of Object.entries(data.users)) {
+      insertUser.run(email, cents(user.balanceUSD), user.createdAt, str(user.fiberId));
     }
     for (const [tokenHash, session] of Object.entries(data.sessions)) {
-      insertSession.run(tokenHash, session.phone, session.expiresAt);
+      insertSession.run(tokenHash, session.email, session.expiresAt);
     }
     for (const [paymentHash, inv] of Object.entries(data.invoices)) {
       insertInvoice.run(
         paymentHash,
-        inv.phone,
+        inv.email,
         inv.fiberId,
         cents(inv.amountUSD),
         inv.invoice,
@@ -243,11 +253,11 @@ export function writeData(data: Data): void {
         str(inv.label),
       );
     }
-    for (const [phone, txs] of Object.entries(data.history)) {
+    for (const [email, txs] of Object.entries(data.history)) {
       txs.forEach((tx, index) => {
         insertTx.run(
           tx.id,
-          phone,
+          email,
           txs.length - index,
           tx.type,
           cents(tx.amountUSD),
@@ -268,14 +278,14 @@ export function writeData(data: Data): void {
 }
 
 /** Adds a history entry for a user (newest first) and returns it. */
-export function addTx(data: Data, phone: string, tx: Omit<Tx, 'id' | 'createdAt'>): Tx {
+export function addTx(data: Data, email: string, tx: Omit<Tx, 'id' | 'createdAt'>): Tx {
   const entry: Tx = { id: randomUUID(), createdAt: new Date().toISOString(), ...tx };
-  (data.history[phone] ??= []).unshift(entry);
+  (data.history[email] ??= []).unshift(entry);
   return entry;
 }
 
-export function findTx(data: Data, phone: string, id: string): Tx | undefined {
-  return data.history[phone]?.find((t) => t.id === id);
+export function findTx(data: Data, email: string, id: string): Tx | undefined {
+  return data.history[email]?.find((t) => t.id === id);
 }
 
 /** Finds the user that owns a ztr_ identity. */
@@ -295,8 +305,14 @@ function importLegacyJson(): void {
       const raw = JSON.parse(fs.readFileSync(jsonFile, 'utf8')) as Partial<Data>;
       const data: Data = {
         users: raw.users ?? {},
-        sessions: raw.sessions ?? {},
-        invoices: raw.invoices ?? {},
+        // Legacy files key users by phone; old sessions are dropped (phone sign-in is gone).
+        sessions: {},
+        invoices: Object.fromEntries(
+          Object.entries(raw.invoices ?? {}).map(([k, inv]) => {
+            const legacy = inv as StoredInvoice & { phone?: string };
+            return [k, { ...legacy, email: legacy.email ?? legacy.phone ?? '' }];
+          }),
+        ),
         history: raw.history ?? {},
       };
       const hasRows =

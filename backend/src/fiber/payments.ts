@@ -43,7 +43,7 @@ const attr = (inv: FiberCkbInvoice, key: string) =>
  * watcher can credit that user when it is paid.
  */
 export async function createUserInvoice(
-  phone: string,
+  email: string,
   fiberId: string,
   amountUSD: number,
   label?: string,
@@ -63,7 +63,7 @@ export async function createUserInvoice(
 
   const data = readData();
   data.invoices[paymentHash] = {
-    phone,
+    email,
     fiberId,
     amountUSD,
     invoice: result.invoice_address,
@@ -146,13 +146,13 @@ export async function checkInvoices(paymentHashes: string[]): Promise<void> {
     // Re-read: the invoice may have been settled inside Zitere meanwhile.
     const data = readData();
     const inv = data.invoices[paymentHash];
-    const user = data.users[inv?.phone ?? ''];
+    const user = data.users[inv?.email ?? ''];
     if (inv?.status !== 'open' || !user) continue;
 
     if (status === 'Paid') {
       inv.status = 'paid';
       user.balanceUSD += inv.amountUSD;
-      const tx = addTx(data, inv.phone, {
+      const tx = addTx(data, inv.email, {
         type: 'receive',
         amountUSD: inv.amountUSD,
         status: 'success',

@@ -51,8 +51,8 @@ function responseCode<T>(httpStatus: number, body: MessageCentralResponse<T>): n
 }
 
 /**
- * Sends real SMS codes through Message Central's VerifyNow API.
- * Message Central generates and checks the code; we keep the verificationId per phone.
+ * Sends real email codes through Message Central's VerifyNow API (flowType EMAIL).
+ * Message Central generates and checks the code; we keep the verificationId per email.
  */
 export class MessageCentralOtpProvider implements OtpProvider {
   readonly name = 'messagecentral';
@@ -97,13 +97,11 @@ export class MessageCentralOtpProvider implements OtpProvider {
     throw new Error('Message Central rejected a fresh token');
   }
 
-  async send(phone: string): Promise<SendResult> {
-    // toInternationalNG gives 234XXXXXXXXXX; Message Central wants the country code separately.
+  async send(email: string): Promise<SendResult> {
     const params = {
       customerId: MESSAGE_CENTRAL.customerId,
-      countryCode: '234',
-      mobileNumber: phone.slice(3),
-      flowType: 'SMS',
+      flowType: 'EMAIL',
+      email,
       otpLength: String(OTP.length),
     };
 
@@ -111,12 +109,12 @@ export class MessageCentralOtpProvider implements OtpProvider {
       const { code, body } = await this.call<MessageCentralSendData>('POST', '/verification/v3/send', params);
       const verificationId = body.data?.verificationId;
       if (code === CODE.success && verificationId) {
-        this.pending.set(phone, {
+        this.pending.set(email, {
           verificationId: String(verificationId),
           expiresAt: Date.now() + OTP.ttlMinutes * 60_000,
           attemptsLeft: OTP.maxAttempts,
         });
-        console.log(`[MessageCentral] code sent to ${phone}`);
+        console.log(`[MessageCentral] code sent to ${email}`);
         return { ok: true };
       }
       console.error('[MessageCentral] send failed', code, body);
@@ -126,18 +124,18 @@ export class MessageCentralOtpProvider implements OtpProvider {
       if (code === CODE.limitReached) {
         return { ok: false, message: 'Too many codes requested. Try again later.' };
       }
-      return { ok: false, message: 'Could not send SMS. Try again shortly.' };
+      return { ok: false, message: 'Could not send the email. Try again shortly.' };
     } catch (err) {
       console.error('[MessageCentral] send error', err);
-      return { ok: false, message: 'Could not reach SMS service. Try again.' };
+      return { ok: false, message: 'Could not reach the email service. Try again.' };
     }
   }
 
-  async verify(phone: string, code: string): Promise<VerifyResult> {
-    const p = this.pending.get(phone);
+  async verify(email: string, code: string): Promise<VerifyResult> {
+    const p = this.pending.get(email);
     if (!p) return { ok: false, message: 'No code requested. Tap resend.' };
     if (Date.now() > p.expiresAt) {
-      this.pending.delete(phone);
+      this.pending.delete(email);
       return { ok: false, message: 'Code expired. Tap resend.' };
     }
 
@@ -148,24 +146,24 @@ export class MessageCentralOtpProvider implements OtpProvider {
         code,
       });
       if (rc === CODE.success && body.data?.verificationStatus === 'VERIFICATION_COMPLETED') {
-        this.pending.delete(phone);
+        this.pending.delete(email);
         return { ok: true };
       }
       console.warn('[MessageCentral] verify rejected', rc, body);
       if (rc === CODE.expired || rc === CODE.alreadyVerified) {
-        this.pending.delete(phone);
+        this.pending.delete(email);
         return { ok: false, message: 'Code expired. Tap resend.' };
       }
       // Wrong code (702) or anything else: count it locally so the code can't be brute-forced.
       p.attemptsLeft -= 1;
       if (p.attemptsLeft <= 0) {
-        this.pending.delete(phone);
+        this.pending.delete(email);
         return { ok: false, message: 'Too many wrong attempts. Tap resend.' };
       }
       return { ok: false, message: 'Wrong code. Try again.' };
     } catch (err) {
       console.error('[MessageCentral] verify error', err);
-      return { ok: false, message: 'Could not reach SMS service. Try again.' };
+      return { ok: false, message: 'Could not reach the email service. Try again.' };
     }
   }
 

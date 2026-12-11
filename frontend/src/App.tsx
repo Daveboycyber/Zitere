@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FaucetInfo, FiberAsset, MeResponse, OtpSession, Screen, Tx } from './types'
 import { BASE, claimFaucet, getToken, logout, me } from './api'
-import PhoneScreen from './components/PhoneScreen'
+import EmailScreen from './components/EmailScreen'
 import OtpScreen from './components/OtpScreen'
 import WalletScreen from './components/WalletScreen'
 import AddMoneyScreen from './components/AddMoneyScreen'
@@ -30,7 +30,7 @@ function Card({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>(getToken() ? 'loading' : 'phone')
+  const [screen, setScreen] = useState<Screen>(getToken() ? 'loading' : 'email')
   const [otpSession, setOtpSession] = useState<OtpSession | null>(null)
   const [balanceUSD, setBalanceUSD] = useState(0)
   const [fiberId, setFiberId] = useState('')
@@ -49,7 +49,7 @@ export default function App() {
 
   const apply = useCallback((data: MeResponse | null) => {
     if (!data?.success) {
-      setScreen('phone')
+      setScreen('email')
       return false
     }
     setBalanceUSD(data.user.balanceUSD)
@@ -107,8 +107,8 @@ export default function App() {
       <p className="mb-4 text-gray-600">Hold dollars from your OPay wallet. No crypto jargon.</p>
 
       {screen === 'loading' && <p className="text-gray-500">Loading…</p>}
-      {screen === 'phone' && (
-        <PhoneScreen
+      {screen === 'email' && (
+        <EmailScreen
           setStatus={setStatus}
           onSent={(session) => {
             setOtpSession(session)
@@ -120,7 +120,7 @@ export default function App() {
         <OtpScreen
           session={otpSession}
           onResent={setOtpSession}
-          onChangeNumber={() => go('phone')}
+          onChangeEmail={() => go('email')}
           setStatus={setStatus}
           onVerified={() => {
             void refresh()
@@ -144,7 +144,7 @@ export default function App() {
           onSend={() => go('send')}
           onSignOut={async () => {
             await logout()
-            go('phone')
+            go('email')
           }}
         />
       )}

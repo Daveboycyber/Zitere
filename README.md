@@ -15,7 +15,7 @@ phrases, gas fees and jargon. Paying or getting paid across borders is slow and 
 ## The solution
 Zitere feels like a normal fintech app. Under the hood, the dollars move on Fiber Network.
 
-1. **Sign in with your phone number:** real SMS code, no wallet, no seed phrase. You get a
+1. **Sign in with your email:** real emailed code, no wallet, no seed phrase. You get a
    **Fiber identity**, a short Zitere ID (`ztr_…`) that anyone on Fiber Network can pay.
 2. **Add naira from OPay:** Zitere converts it to a dollar balance at a clear rate.
 3. **Hold dollars:** a dollar-pegged stablecoin held in Fiber payment channels.
@@ -33,7 +33,7 @@ OPay (naira) ──▶ Zitere ──▶ dollar stablecoin on Fiber ──▶ sen
 
 | Feature | Status | Notes |
 |---|---|---|
-| Phone sign-in with SMS code | ✅ Real | Message Central VerifyNow; tested on a Nigerian number |
+| Email sign-in with one-time code | ✅ Real | Message Central VerifyNow (email flow); codes print in the log when it is not configured |
 | Zitere Fiber node | ✅ Real (testnet) | `fnn` v0.10.1 on Fly.io, reached by the backend over authenticated JSON-RPC |
 | Fiber channels and payments | ✅ Real (testnet) | CKB and token channels open with a public node; payments settle in ~2–3 s with 0 fee ([details](fiber-node/README.md#what-was-tested-8-dec-2026-testnet)) |
 | Fiber identity per user | ✅ Real (testnet) | Each `ztr_` ID gets real Fiber invoices from Zitere's node; when Fiber reports one paid, that user is credited. Tested 9 Dec: another Fiber node paid a `ztr_` invoice and the balance went up. Next: the user's own Fiber node key via fiber-js |
@@ -49,7 +49,7 @@ OPay (naira) ──▶ Zitere ──▶ dollar stablecoin on Fiber ──▶ sen
 - **Backend:** Node.js + Express 5 + TypeScript (`backend/`)
 - **Shared API types:** `shared/` (`@zitere/shared`), so frontend and backend can't drift apart
 - **Payments:** [Fiber Network](https://www.fiber.world/) node on CKB testnet, hosted on Fly.io (`fiber-node/`)
-- **SMS:** [Message Central VerifyNow](https://www.messagecentral.com/product/verify-now/api)
+- **Email codes:** [Message Central VerifyNow](https://www.messagecentral.com/product/verify-now/api) (email flow)
 
 ## Project structure
 ```
@@ -58,7 +58,7 @@ frontend/          React app (Vite + Tailwind)
   src/api.ts       typed API client
 backend/           Express API
   src/routes.ts    /api endpoints
-  src/otp/         SMS codes (Message Central, or console fallback)
+  src/otp/         email sign-in codes (Message Central, or console fallback)
   src/fiber/       Fiber node RPC client and status
   data.sqlite      local SQLite database (git-ignored)
 shared/            API request/response types used by both sides
@@ -71,7 +71,7 @@ docs/              status report, brand assets
 - **App:** https://mztacee.github.io/Zitere/ (GitHub Pages, built from `main` by `.github/workflows/pages.yml`)
 - **API:** https://zitere-api.fly.dev (Fly.io app `zitere-api`, `Dockerfile` + `fly.toml` at the repo root, SQLite on a Fly volume)
 
-Sign in with your phone, then tap **Get test dollars** to receive dollars over Fiber Network testnet.
+Sign in with your email, then tap **Get test dollars** to receive dollars over Fiber Network testnet.
 
 Deploy the API: `fly deploy --ha=false` from the repo root (one machine: SQLite is a single file).
 
@@ -84,11 +84,11 @@ npm run dev                                  # API on :3000 + app on http://loca
 
 | Variable (`backend/.env.local`) | Needed for | Without it |
 |---|---|---|
-| `MESSAGE_CENTRAL_CUSTOMER_ID`, `MESSAGE_CENTRAL_PASSWORD` | Real SMS codes | Codes print in the backend terminal |
+| `MESSAGE_CENTRAL_CUSTOMER_ID`, `MESSAGE_CENTRAL_PASSWORD` | Emailing sign-in codes | Codes print in the backend terminal |
 | `FIBER_RPC_URL`, `FIBER_RPC_TOKEN` | Zitere's Fiber node | Fiber features are off (token: ask the team, never commit it) |
 
 The backend reads `.env.local` only at start-up, so restart `npm run dev` after editing it. It prints
-which SMS and Fiber mode it is in.
+which email and Fiber mode it is in.
 
 ```bash
 npm run typecheck              # frontend + backend

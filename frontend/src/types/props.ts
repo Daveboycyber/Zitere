@@ -12,7 +12,7 @@ export type InputProps = InputHTMLAttributes<HTMLInputElement>
 
 /* ---------- screens ---------- */
 
-export interface PhoneScreenProps {
+export interface EmailScreenProps {
   onSent: (session: OtpSession) => void
   setStatus: SetStatus
 }
@@ -20,7 +20,7 @@ export interface PhoneScreenProps {
 export interface OtpScreenProps {
   session: OtpSession
   onResent: (session: OtpSession) => void
-  onChangeNumber: () => void
+  onChangeEmail: () => void
   onVerified: (user: User) => void
   setStatus: SetStatus
 }

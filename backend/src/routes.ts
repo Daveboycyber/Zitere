@@ -16,7 +16,7 @@ import { getFiberStatus } from './fiber/index.js';
 import { asset, createUserInvoice, parseInvoice, payInvoice } from './fiber/payments.js';
 import { claimTestDollars, faucetInfo } from './fiber/faucet.js';
 import { fiberRpc } from './fiber/rpc.js';
-import { otpProvider, toInternationalNG } from './otp/index.js';
+import { otpProvider, normaliseEmail } from './otp/index.js';
 import { addTx, findByFiberId, findTx, readData, writeData } from './store.js';
 import type { ApiRequest, ApiResponse, AuthedResponse } from './types/index.js';
 
@@ -60,60 +60,60 @@ api.get('/fiber/status', async (_req, res: Response<FiberStatusResponse>) => {
   }
 });
 
-/** phone → time of last send, for the resend cooldown. */
+/** email → time of last send, for the resend cooldown. */
 const lastSent = new Map<string, number>();
 
 api.post('/send-otp', async (req: ApiRequest<'/api/send-otp'>, res: ApiResponse<'/api/send-otp'>) => {
-  const phone = typeof req.body.phone === 'string' ? toInternationalNG(req.body.phone) : null;
-  if (!phone) {
-    res.json({ success: false, message: 'Enter a valid Nigerian number' });
+  const email = typeof req.body.email === 'string' ? normaliseEmail(req.body.email) : null;
+  if (!email) {
+    res.json({ success: false, message: 'Enter a valid email address' });
     return;
   }
 
-  const waitMs = (lastSent.get(phone) ?? 0) + OTP.resendCooldownSeconds * 1000 - Date.now();
+  const waitMs = (lastSent.get(email) ?? 0) + OTP.resendCooldownSeconds * 1000 - Date.now();
   if (waitMs > 0) {
     res.json({ success: false, message: `Wait ${Math.ceil(waitMs / 1000)}s before requesting another code` });
     return;
   }
 
-  const result = await otpProvider.send(phone);
+  const result = await otpProvider.send(email);
   if (!result.ok) {
     res.json({ success: false, message: result.message });
     return;
   }
 
-  lastSent.set(phone, Date.now());
+  lastSent.set(email, Date.now());
   res.json({
     success: true,
     message: 'Code sent',
-    phone,
+    email,
     codeLength: OTP.length,
     resendAfterSeconds: OTP.resendCooldownSeconds,
   });
 });
 
 api.post('/verify-otp', async (req: ApiRequest<'/api/verify-otp'>, res: ApiResponse<'/api/verify-otp'>) => {
-  const phone = typeof req.body.phone === 'string' ? toInternationalNG(req.body.phone) : null;
+  const email = typeof req.body.email === 'string' ? normaliseEmail(req.body.email) : null;
   const otp = typeof req.body.otp === 'string' ? req.body.otp.trim() : '';
 
-  if (!phone || !/^\d+$/.test(otp) || otp.length !== OTP.length) {
+  if (!email || !/^\d+$/.test(otp) || otp.length !== OTP.length) {
     res.json({ success: false, message: `Enter the ${OTP.length}-digit code` });
     return;
   }
 
-  const check = await otpProvider.verify(phone, otp);
+  const check = await otpProvider.verify(email, otp);
   if (!check.ok) {
     res.json({ success: false, message: check.message });
     return;
   }
 
   const data = readData();
-  let user: User | undefined = data.users[phone];
+  let user: User | undefined = data.users[email];
 
   if (!user) {
-    user = { phone, balanceUSD: 0, createdAt: new Date().toISOString() };
-    data.users[phone] = user;
-    console.log('New user created:', phone);
+    user = { email, balanceUSD: 0, createdAt: new Date().toISOString() };
+    data.users[email] = user;
+    console.log('New user created:', email);
   }
 
   // Create the user's Fiber identity if it doesn't exist
@@ -123,15 +123,15 @@ api.post('/verify-otp', async (req: ApiRequest<'/api/verify-otp'>, res: ApiRespo
   }
 
   writeData(data);
-  const token = createSession(phone);
+  const token = createSession(email);
   res.json({ success: true, message: 'Verified', user, token });
 });
 
 /* ---------- signed-in endpoints: the user comes from the session, never the body ---------- */
 
-api.get('/me', requireAuth, (_req, res: Response<MeResponse, { phone: string }>) => {
+api.get('/me', requireAuth, (_req, res: Response<MeResponse, { email: string }>) => {
   const data = readData();
-  const user = data.users[res.locals.phone];
+  const user = data.users[res.locals.email];
   if (!user) {
     res.status(401).json({ success: false, message: 'Please sign in again' });
     return;
@@ -139,11 +139,11 @@ api.get('/me', requireAuth, (_req, res: Response<MeResponse, { phone: string }>)
   res.json({
     success: true,
     user,
-    history: (data.history[user.phone] ?? []).slice(0, 50),
+    history: (data.history[user.email] ?? []).slice(0, 50),
     asset: asset(),
     ngnPerUsd: NGN_PER_USD,
     rateIsDemo: true,
-    faucet: faucetInfo(user.phone),
+    faucet: faucetInfo(user.email),
   });
 });
 
@@ -154,9 +154,9 @@ api.post('/logout', (req: Request, res: ApiResponse<'/api/logout'>) => {
 });
 
 api.post('/add-money', requireAuth, (req: ApiRequest<'/api/add-money'>, res: AuthedResponse<'/api/add-money'>) => {
-  const phone = res.locals.phone;
+  const email = res.locals.email;
   const { amountNGN } = req.body;
-  console.log('Add money:', phone, amountNGN);
+  console.log('Add money:', email, amountNGN);
 
   const amount = Math.round(Number(amountNGN));
   if (!Number.isFinite(amount) || amount < 100) {
@@ -171,14 +171,14 @@ api.post('/add-money', requireAuth, (req: ApiRequest<'/api/add-money'>, res: Aut
   }
 
   const data = readData();
-  const user = data.users[phone];
+  const user = data.users[email];
   if (!user) {
     res.json({ success: false, message: 'User not found' });
     return;
   }
 
   user.balanceUSD = Math.round((user.balanceUSD + addedUSD) * 100) / 100;
-  addTx(data, phone, {
+  addTx(data, email, {
     type: 'add-money',
     amountUSD: addedUSD,
     status: 'success',
@@ -198,9 +198,9 @@ api.post('/add-money', requireAuth, (req: ApiRequest<'/api/add-money'>, res: Aut
 });
 
 api.post('/cash-out', requireAuth, (req: ApiRequest<'/api/cash-out'>, res: AuthedResponse<'/api/cash-out'>) => {
-  const phone = res.locals.phone;
+  const email = res.locals.email;
   const { amountUSD } = req.body;
-  console.log('Cash out:', phone, amountUSD);
+  console.log('Cash out:', email, amountUSD);
 
   const amount = usd(amountUSD);
   if (!amount) {
@@ -209,7 +209,7 @@ api.post('/cash-out', requireAuth, (req: ApiRequest<'/api/cash-out'>, res: Authe
   }
 
   const data = readData();
-  const user = data.users[phone];
+  const user = data.users[email];
   if (!user) {
     res.json({ success: false, message: 'User not found' });
     return;
@@ -221,7 +221,7 @@ api.post('/cash-out', requireAuth, (req: ApiRequest<'/api/cash-out'>, res: Authe
 
   const amountNGN = Math.round(amount * NGN_PER_USD);
   user.balanceUSD = Math.round((user.balanceUSD - amount) * 100) / 100;
-  addTx(data, phone, {
+  addTx(data, email, {
     type: 'cash-out',
     amountUSD: amount,
     status: 'success',
@@ -252,7 +252,7 @@ function fiberOff(res: Response): boolean {
 api.post('/receive', requireAuth, async (req: ApiRequest<'/api/receive'>, res: AuthedResponse<'/api/receive'>) => {
   if (fiberOff(res)) return;
   const amountUSD = usd(req.body.amountUSD);
-  const user = readData().users[res.locals.phone];
+  const user = readData().users[res.locals.email];
   if (!amountUSD) {
     res.json({ success: false, message: `Enter an amount between $0.01 and $${MAX_USD}` });
     return;
@@ -262,7 +262,7 @@ api.post('/receive', requireAuth, async (req: ApiRequest<'/api/receive'>, res: A
     return;
   }
   try {
-    res.json({ success: true, invoice: await createUserInvoice(user.phone, user.fiberId, amountUSD) });
+    res.json({ success: true, invoice: await createUserInvoice(user.email, user.fiberId, amountUSD) });
   } catch (err) {
     console.error('[Fiber] receive failed', err);
     res.json({ success: false, message: 'Could not create a Fiber invoice. Try again.' });
@@ -271,23 +271,23 @@ api.post('/receive', requireAuth, async (req: ApiRequest<'/api/receive'>, res: A
 
 /** Testnet: a second Fiber node pays test dollars to the signed-in user's ztr_ identity. */
 api.post('/faucet', requireAuth, async (_req: ApiRequest<'/api/faucet'>, res: AuthedResponse<'/api/faucet'>) => {
-  const phone = res.locals.phone;
-  const user = readData().users[phone];
+  const email = res.locals.email;
+  const user = readData().users[email];
   if (!user?.fiberId) {
     res.json({ success: false, message: 'User not found' });
     return;
   }
-  const result = await claimTestDollars(phone, user.fiberId);
+  const result = await claimTestDollars(email, user.fiberId);
   if (!result.ok) {
     res.json({ success: false, message: result.message });
     return;
   }
   res.json({
     success: true,
-    balanceUSD: readData().users[phone]?.balanceUSD ?? 0,
+    balanceUSD: readData().users[email]?.balanceUSD ?? 0,
     amountUSD: result.amountUSD,
     paymentHash: result.paymentHash,
-    faucet: faucetInfo(phone),
+    faucet: faucetInfo(email),
   });
 });
 
@@ -329,7 +329,7 @@ api.post(
       return;
     }
     try {
-      res.json({ success: true, invoice: await createUserInvoice(user.phone, user.fiberId, amountUSD) });
+      res.json({ success: true, invoice: await createUserInvoice(user.email, user.fiberId, amountUSD) });
     } catch (err) {
       console.error('[Fiber] pay invoice failed', err);
       res.json({ success: false, message: 'Could not create a Fiber invoice. Try again.' });
@@ -344,7 +344,7 @@ api.post(
  * (over Fiber Network from Zitere's node; invoices from another Zitere user settle inside Zitere).
  */
 api.post('/send', requireAuth, async (req: ApiRequest<'/api/send'>, res: AuthedResponse<'/api/send'>) => {
-  const phone = res.locals.phone;
+  const email = res.locals.email;
   const to = typeof req.body.to === 'string' ? req.body.to.trim() : '';
   if (!to) {
     res.json({ success: false, message: 'Paste a Fiber invoice or a ztr_ ID' });
@@ -359,13 +359,13 @@ api.post('/send', requireAuth, async (req: ApiRequest<'/api/send'>, res: AuthedR
       return;
     }
     const data = readData();
-    const from = data.users[phone];
+    const from = data.users[email];
     const recipient = findByFiberId(data, to);
     if (!from || !recipient) {
       res.json({ success: false, message: 'No Zitere user with that ID' });
       return;
     }
-    if (recipient.phone === phone) {
+    if (recipient.email === email) {
       res.json({ success: false, message: 'That is your own ID' });
       return;
     }
@@ -375,8 +375,8 @@ api.post('/send', requireAuth, async (req: ApiRequest<'/api/send'>, res: AuthedR
     }
     from.balanceUSD -= amountUSD;
     recipient.balanceUSD += amountUSD;
-    const tx = addTx(data, phone, { type: 'send', amountUSD, status: 'success', counterparty: recipient.fiberId });
-    addTx(data, recipient.phone, { type: 'receive', amountUSD, status: 'success', counterparty: from.fiberId });
+    const tx = addTx(data, email, { type: 'send', amountUSD, status: 'success', counterparty: recipient.fiberId });
+    addTx(data, recipient.email, { type: 'receive', amountUSD, status: 'success', counterparty: from.fiberId });
     writeData(data);
     res.json({ success: true, balanceUSD: from.balanceUSD, tx });
     return;
@@ -408,14 +408,14 @@ api.post('/send', requireAuth, async (req: ApiRequest<'/api/send'>, res: AuthedR
   // 2a. Issued by Zitere's own node: another Zitere user's invoice, settle inside Zitere.
   if (parsed.ours) {
     const data = readData();
-    const from = data.users[phone];
+    const from = data.users[email];
     const inv = data.invoices[parsed.paymentHash];
-    const recipient = inv ? data.users[inv.phone] : undefined;
+    const recipient = inv ? data.users[inv.email] : undefined;
     if (!from || !inv || !recipient || inv.status !== 'open') {
       res.json({ success: false, message: 'That invoice is already paid or no longer valid' });
       return;
     }
-    if (recipient.phone === phone) {
+    if (recipient.email === email) {
       res.json({ success: false, message: 'That is your own invoice' });
       return;
     }
@@ -426,8 +426,8 @@ api.post('/send', requireAuth, async (req: ApiRequest<'/api/send'>, res: AuthedR
     from.balanceUSD -= amountUSD;
     recipient.balanceUSD += amountUSD;
     inv.status = 'paid';
-    const tx = addTx(data, phone, { type: 'send', amountUSD, status: 'success', counterparty: recipient.fiberId });
-    inv.txId = addTx(data, recipient.phone, {
+    const tx = addTx(data, email, { type: 'send', amountUSD, status: 'success', counterparty: recipient.fiberId });
+    inv.txId = addTx(data, recipient.email, {
       type: 'receive',
       amountUSD,
       status: 'success',
@@ -444,13 +444,13 @@ api.post('/send', requireAuth, async (req: ApiRequest<'/api/send'>, res: AuthedR
   let txId: string;
   {
     const data = readData();
-    const from = data.users[phone];
+    const from = data.users[email];
     if (!from || amountUSD > from.balanceUSD) {
       res.json({ success: false, message: 'Not enough balance' });
       return;
     }
     from.balanceUSD -= amountUSD;
-    txId = addTx(data, phone, {
+    txId = addTx(data, email, {
       type: 'send',
       amountUSD,
       status: 'pending',
@@ -472,8 +472,8 @@ api.post('/send', requireAuth, async (req: ApiRequest<'/api/send'>, res: AuthedR
   }
 
   const data = readData();
-  const from = data.users[phone];
-  const tx = findTx(data, phone, txId);
+  const from = data.users[email];
+  const tx = findTx(data, email, txId);
   if (!from || !tx) {
     res.json({ success: false, message: 'User not found' });
     return;

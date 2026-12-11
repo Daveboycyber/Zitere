@@ -2,13 +2,13 @@ import type { Tx, User } from '@zitere/shared';
 
 /** A signed-in session. Stored under the SHA-256 of its token, never the token itself. */
 export interface Session {
-  phone: string;
+  email: string;
   expiresAt: number;
 }
 
 /** A Fiber invoice Zitere's node issued for a user's ztr_ identity. */
 export interface StoredInvoice {
-  phone: string;
+  email: string;
   fiberId: string;
   amountUSD: number;
   invoice: string;
@@ -27,6 +27,6 @@ export interface Data {
   sessions: Record<string, Session>;
   /** Keyed by Fiber payment hash. */
   invoices: Record<string, StoredInvoice>;
-  /** Keyed by phone, newest first. */
+  /** Keyed by email, newest first. */
   history: Record<string, Tx[]>;
 }
