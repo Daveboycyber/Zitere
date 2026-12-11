@@ -78,7 +78,7 @@ export default function App() {
 
   async function getTestDollars() {
     setClaiming(true)
-    setStatus('Sending test dollars over Fiber Network\u2026')
+    setStatus('Sending test dollars over Fiber Network...')
     try {
       const data = await claimFaucet()
       if (data.success) {
@@ -112,7 +112,7 @@ export default function App() {
     <Card>
       <p className="mb-4 text-gray-600">Hold dollars from your OPay wallet. No crypto jargon.</p>
 
-      {screen === 'loading' && <p className="text-gray-500">Loading\u2026</p>}
+      {screen === 'loading' && <p className="text-gray-500">Loading...</p>}
       {screen === 'email' && (
         <EmailScreen
           setStatus={setStatus}
