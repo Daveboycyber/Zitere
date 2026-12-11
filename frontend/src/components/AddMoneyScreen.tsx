@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { addMoney, sleep } from '../api'
+import Receipt from './Receipt'
 import { Button, Input } from './ui'
 import type { AddMoneyScreenProps } from '../types'
 
@@ -18,6 +19,11 @@ export default function AddMoneyScreen({
 }: AddMoneyScreenProps) {
   const [amount, setAmount] = useState('')
   const [busy, setBusy] = useState(false)
+  const [receipt, setReceipt] = useState<{
+    balanceUSD: number
+    addedUSD: number
+    amountNGN: number
+  } | null>(null)
 
   const ngn = Number(amount)
   const previewUsd = useMemo(() => {
@@ -32,14 +38,17 @@ export default function AddMoneyScreen({
 
     setBusy(true)
     setStatus('Connecting to OPay…')
-    await sleep(1800) // simulated OPay redirect
+    await sleep(1800)
 
     try {
       const data = await addMoney(value)
       if (data.success) {
-        setStatus(`Payment successful · +$${data.addedUSD.toFixed(2)}`)
-        await sleep(1500)
-        onDone(data.balanceUSD)
+        setStatus('')
+        setReceipt({
+          balanceUSD: data.balanceUSD,
+          addedUSD: data.addedUSD,
+          amountNGN: data.amountNGN,
+        })
       } else {
         setStatus(data.message || 'Payment failed. Try again.')
       }
@@ -48,6 +57,25 @@ export default function AddMoneyScreen({
     } finally {
       setBusy(false)
     }
+  }
+
+  if (receipt) {
+    return (
+      <Receipt
+        title="Added from OPay"
+        amountUSD={receipt.addedUSD}
+        direction="in"
+        amountNGN={receipt.amountNGN}
+        rateLine={
+          rateIsDemo
+            ? `Demo · ₦${ngnPerUsd.toLocaleString('en-NG')} = $1`
+            : `₦${ngnPerUsd.toLocaleString('en-NG')} = $1`
+        }
+        feeLine="No fee · OPay simulated"
+        rows={[{ label: 'Source', value: 'OPay (simulated)' }]}
+        onDone={() => onDone(receipt.balanceUSD)}
+      />
+    )
   }
 
   return (
@@ -84,9 +112,20 @@ export default function AddMoneyScreen({
       </div>
 
       {previewUsd != null && (
-        <p className="text-sm text-gray-600">
-          You will receive about <strong>${previewUsd.toFixed(2)}</strong>
-        </p>
+        <div className="mb-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-xs text-gray-600">
+          <div className="flex justify-between">
+            <span>You pay</span>
+            <span className="font-medium">{formatNgn(ngn)}</span>
+          </div>
+          <div className="mt-1 flex justify-between">
+            <span>You receive</span>
+            <span className="font-medium">${previewUsd.toFixed(2)}</span>
+          </div>
+          <div className="mt-1 flex justify-between">
+            <span>Fee</span>
+            <span className="font-medium text-green-700">$0.00</span>
+          </div>
+        </div>
       )}
 
       <Button type="submit" disabled={busy}>
