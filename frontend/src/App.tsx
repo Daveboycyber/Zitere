@@ -8,6 +8,7 @@ import AddMoneyScreen from './components/AddMoneyScreen'
 import CashOutScreen from './components/CashOutScreen'
 import ReceiveScreen from './components/ReceiveScreen'
 import SendScreen from './components/SendScreen'
+import TillScreen from './components/TillScreen'
 import PayPage from './components/PayPage'
 
 /** <base>pay/<ztr_ID> is the public page for paying a Zitere user. */
@@ -15,13 +16,17 @@ const payMatch = /^pay\/(ztr_[a-z0-9-]+)\/?$/i.exec(
   window.location.pathname.startsWith(BASE) ? window.location.pathname.slice(BASE.length) : '',
 )
 
-function Card({ children }: { children: React.ReactNode }) {
+function Card({ children, compact }: { children: React.ReactNode; compact?: boolean }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-5 font-sans">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-[0_4px_20px_rgba(0,0,0,0.08)]">
-        <div className="mb-2 flex items-center gap-2">
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 font-sans sm:p-5">
+      <div
+        className={`w-full max-w-sm rounded-3xl bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)] ${
+          compact ? 'px-5 py-6' : 'p-8'
+        }`}
+      >
+        <div className={`flex items-center gap-2 ${compact ? 'mb-4' : 'mb-2'}`}>
           <img src={`${BASE}favicon.svg`} alt="" className="h-8 w-8" />
-          <h1 className="text-2xl font-semibold">Zitere</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Zitere</h1>
         </div>
         {children}
       </div>
@@ -62,10 +67,8 @@ export default function App() {
     return true
   }, [])
 
-  /** Reloads balance, Fiber identity and history from the server. */
   const refresh = useCallback(() => me().catch(() => null).then(apply), [apply])
 
-  // Signed in on this device already? Go straight to the wallet.
   useEffect(() => {
     if (payMatch || !getToken()) return
     me()
@@ -77,7 +80,7 @@ export default function App() {
 
   async function getTestDollars() {
     setClaiming(true)
-    setStatus('Sending test dollars over Fiber Network…')
+    setStatus('Sending test dollars over Fiber Network...')
     try {
       const data = await claimFaucet()
       if (data.success) {
@@ -100,13 +103,22 @@ export default function App() {
     go('wallet')
   }
 
-  if (payMatch) return <Card><PayPage fiberId={payMatch[1]} /></Card>
+  if (payMatch)
+    return (
+      <Card>
+        <PayPage fiberId={payMatch[1]} />
+      </Card>
+    )
+
+  const onWallet = screen === 'wallet'
 
   return (
-    <Card>
-      <p className="mb-4 text-gray-600">Hold dollars from your OPay wallet. No crypto jargon.</p>
+    <Card compact={onWallet}>
+      {!onWallet && screen !== 'loading' && (
+        <p className="mb-4 text-slate-600">Hold dollars from your OPay wallet. No crypto jargon.</p>
+      )}
 
-      {screen === 'loading' && <p className="text-gray-500">Loading…</p>}
+      {screen === 'loading' && <p className="text-slate-500">Loading...</p>}
       {screen === 'email' && (
         <EmailScreen
           setStatus={setStatus}
@@ -134,6 +146,8 @@ export default function App() {
           fiberId={fiberId}
           history={history}
           asset={asset}
+          ngnPerUsd={ngnPerUsd}
+          rateIsDemo={rateIsDemo}
           faucet={faucet}
           claiming={claiming}
           onGetTestDollars={getTestDollars}
@@ -142,6 +156,7 @@ export default function App() {
           onCashOut={() => go('cash-out')}
           onReceive={() => go('receive')}
           onSend={() => go('send')}
+          onTill={() => go('till')}
           onSignOut={async () => {
             await logout()
             go('email')
@@ -178,10 +193,27 @@ export default function App() {
         />
       )}
       {screen === 'send' && (
-        <SendScreen balanceUSD={balanceUSD} setStatus={setStatus} onDone={backToWallet} onBack={() => go('wallet')} />
+        <SendScreen
+          balanceUSD={balanceUSD}
+          ngnPerUsd={ngnPerUsd}
+          rateIsDemo={rateIsDemo}
+          setStatus={setStatus}
+          onDone={backToWallet}
+          onBack={() => go('wallet')}
+        />
+      )}
+      {screen === 'till' && (
+        <TillScreen
+          fiberId={fiberId}
+          setStatus={setStatus}
+          onPaid={() => void refresh()}
+          onBack={backToWallet}
+        />
       )}
 
-      {status && <p className="mt-3 text-sm text-gray-700">{status}</p>}
+      {status && (
+        <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700">{status}</p>
+      )}
     </Card>
   )
 }
