@@ -1,10 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { cashOut, sleep } from '../api'
+import Receipt from './Receipt'
 import { Button, Input } from './ui'
 import type { CashOutScreenProps } from '../types'
 
 function formatNgn(n: number) {
-  return `₦${Math.round(n).toLocaleString('en-NG')}`
+  return 'NGN ' + Math.round(n).toLocaleString('en-NG')
 }
 
 export default function CashOutScreen({
@@ -17,6 +18,11 @@ export default function CashOutScreen({
 }: CashOutScreenProps) {
   const [amount, setAmount] = useState('')
   const [busy, setBusy] = useState(false)
+  const [receipt, setReceipt] = useState<{
+    balanceUSD: number
+    removedUSD: number
+    amountNGN: number
+  } | null>(null)
 
   const usd = Number(amount)
   const previewNgn = useMemo(() => {
@@ -31,17 +37,18 @@ export default function CashOutScreen({
     if (value > balanceUSD) return setStatus('Not enough balance')
 
     setBusy(true)
-    setStatus('Processing cash out…')
-    await sleep(1500) // simulated bank transfer
+    setStatus('Processing cash out...')
+    await sleep(1500)
 
     try {
       const data = await cashOut(value)
       if (data.success) {
-        setStatus(
-          `Cash out successful · −$${data.removedUSD.toFixed(2)} (${formatNgn(data.amountNGN)})`,
-        )
-        await sleep(1500)
-        onDone(data.balanceUSD)
+        setStatus('')
+        setReceipt({
+          balanceUSD: data.balanceUSD,
+          removedUSD: data.removedUSD,
+          amountNGN: data.amountNGN,
+        })
       } else {
         setStatus(data.message || 'Cash out failed. Try again.')
       }
@@ -52,14 +59,33 @@ export default function CashOutScreen({
     }
   }
 
+  if (receipt) {
+    return (
+      <Receipt
+        title="Cashed out to bank"
+        amountUSD={receipt.removedUSD}
+        direction="out"
+        amountNGN={receipt.amountNGN}
+        rateLine={
+          rateIsDemo
+            ? `Demo - NGN ${ngnPerUsd.toLocaleString('en-NG')} = $1`
+            : `NGN ${ngnPerUsd.toLocaleString('en-NG')} = $1`
+        }
+        feeLine="No fee - bank payout simulated"
+        rows={[{ label: 'Destination', value: 'Bank / OPay (simulated)' }]}
+        onDone={() => onDone(receipt.balanceUSD)}
+      />
+    )
+  }
+
   return (
     <form onSubmit={submit}>
       <p className="text-gray-600">How much do you want to cash out to your bank?</p>
       <p className="mt-1 text-sm text-gray-500">Available: ${balanceUSD.toFixed(2)}</p>
 
       <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-        {rateIsDemo ? 'Demo rate' : 'Rate'}: <strong>₦{ngnPerUsd.toLocaleString('en-NG')} = $1</strong>
-        {rateIsDemo && ' · Bank / OPay payout is simulated'}
+        {rateIsDemo ? 'Demo rate' : 'Rate'}: <strong>NGN {ngnPerUsd.toLocaleString('en-NG')} = $1</strong>
+        {rateIsDemo && ' - Bank / OPay payout is simulated'}
       </p>
 
       <Input
@@ -99,9 +125,20 @@ export default function CashOutScreen({
       </div>
 
       {previewNgn != null && (
-        <p className="text-sm text-gray-600">
-          You will receive about <strong>{formatNgn(previewNgn)}</strong>
-        </p>
+        <div className="mb-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-xs text-gray-600">
+          <div className="flex justify-between">
+            <span>You send</span>
+            <span className="font-medium">${usd.toFixed(2)}</span>
+          </div>
+          <div className="mt-1 flex justify-between">
+            <span>You receive</span>
+            <span className="font-medium">{formatNgn(previewNgn)}</span>
+          </div>
+          <div className="mt-1 flex justify-between">
+            <span>Fee</span>
+            <span className="font-medium text-green-700">$0.00</span>
+          </div>
+        </div>
       )}
 
       <Button type="submit" disabled={busy}>
